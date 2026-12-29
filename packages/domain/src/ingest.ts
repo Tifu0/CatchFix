@@ -2,8 +2,9 @@ import { type ErrorEvent, type Issue, parseErrorEvent } from '@catchfix/contract
 import { hashApiKey, isApiKey } from './api-key.ts';
 import { fingerprint } from './fingerprint.ts';
 import { type Occurrence, openGroup, recordOccurrence } from './lifecycle.ts';
-import type { EventStore, SourceControl } from './ports.ts';
+import type { EventStore, SourceControl, SourceMapStore } from './ports.ts';
 import { sanitizeEvent } from './sanitization/index.ts';
+import { translateStack } from './translate.ts';
 
 const MAX_CLOCK_SKEW_MS = 5 * 60_000;
 
@@ -16,6 +17,7 @@ export interface IngestInput {
 export interface IngestDependencies {
   readonly store: EventStore;
   readonly sourceControl: SourceControl;
+  readonly findSourceMaps: SourceMapStore['findSourceMaps'];
   readonly eventsPerMinute: number;
 }
 
@@ -28,7 +30,7 @@ export type IngestResult =
 /** Throws only if the store fails. The order of the steps is part of spec 009. */
 export async function ingestEvent(
   { apiKey, body, now }: IngestInput,
-  { store, sourceControl, eventsPerMinute }: IngestDependencies,
+  { store, sourceControl, findSourceMaps, eventsPerMinute }: IngestDependencies,
 ): Promise<IngestResult> {
   if (apiKey === null || !isApiKey(apiKey)) return { status: 'unauthorized' };
   const parsed = parseErrorEvent(body);
@@ -39,8 +41,11 @@ export async function ingestEvent(
   if (admission.status === 'rate_limited') return { status: 'rate_limited' };
 
   const { projectId } = admission;
-  const event = correctClock(sanitizeEvent(parsed.event), now);
-  const print = fingerprint(projectId, event);
+  const { event, translated } = await translateStack(
+    correctClock(sanitizeEvent(parsed.event), now),
+    (query) => findSourceMaps(projectId, query),
+  );
+  const print = fingerprint(projectId, event, { translated });
   const fixCommit = await store.findFixCommit(projectId, print.value);
   const containsFix = await askContainsFix(sourceControl, projectId, fixCommit, event.commit);
 

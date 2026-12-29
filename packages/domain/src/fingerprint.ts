@@ -12,11 +12,11 @@ export interface Fingerprint {
   readonly basis: FingerprintBasis;
 }
 
-/** `event` must already be sanitized. `translated` matters only for browser events. */
+/** `event` must already be sanitized. A browser stack is never readable without translating it. */
 export function fingerprint(
   projectId: string,
   event: ErrorEvent,
-  { translated = false }: { readonly translated?: boolean } = {},
+  { translated = event.component !== 'browser' }: { readonly translated?: boolean } = {},
 ): Fingerprint {
   const { basis, parts } = selectInputs(event, translated);
   const input = [VERSION, projectId, event.component, event.errorType, basis, ...parts];
@@ -25,11 +25,11 @@ export function fingerprint(
 }
 
 function selectInputs(
-  { component, frames, message }: ErrorEvent,
+  { frames, message }: ErrorEvent,
   translated: boolean,
 ): { basis: FingerprintBasis; parts: readonly unknown[] } {
   if (frames.length === 0) return { basis: 'message', parts: [message] };
-  if (component === 'browser' && !translated) return { basis: 'untranslated', parts: [message] };
+  if (!translated) return { basis: 'untranslated', parts: [message] };
   const own = frames.filter((frame) => frame.inApp);
   if (own.length > 0) return { basis: 'app', parts: identify(own) };
   return { basis: 'library', parts: [...identify(frames), message] };

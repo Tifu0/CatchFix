@@ -4,17 +4,20 @@ export const MAX_BODY_BYTES = 65_536;
 
 const MAX_ISSUES = 20;
 
+export const commitSchema = z.string().regex(/^[0-9a-f]{40}$/);
+export const fileSchema = z
+  .string()
+  .max(300)
+  .regex(/^(?!\/)[A-Za-z0-9_.\-$+~()[\]@/]+$/)
+  .refine((file) => !file.split('/').includes('..'));
+export const functionSchema = z
+  .string()
+  .max(200)
+  .regex(/^[A-Za-z0-9_$.<>#]+$/);
+
 const frameSchema = z.strictObject({
-  file: z
-    .string()
-    .max(300)
-    .regex(/^(?!\/)[A-Za-z0-9_.\-$+~()[\]@/]+$/)
-    .refine((file) => !file.split('/').includes('..')),
-  function: z
-    .string()
-    .max(200)
-    .regex(/^[A-Za-z0-9_$.<>#]+$/)
-    .nullable(),
+  file: fileSchema,
+  function: functionSchema.nullable(),
   line: z.int().min(1).nullable(),
   column: z.int().min(1).nullable(),
   inApp: z.boolean(),
@@ -32,7 +35,7 @@ export const errorEventSchema = z.strictObject({
   /** Index 0 is the frame that raised. */
   frames: z.array(frameSchema).max(50),
   environment: z.enum(['production', 'preview', 'development']),
-  commit: z.string().regex(/^[0-9a-f]{40}$/),
+  commit: commitSchema,
   occurredAt: z.iso.datetime(),
   repeatCount: z.int().min(1).max(10_000),
   authenticated: z.boolean(),
@@ -48,13 +51,15 @@ export interface Issue {
   readonly rule: string;
 }
 
+export interface Rejection<Reason extends string> {
+  readonly ok: false;
+  readonly reason: Reason;
+  readonly issues: readonly Issue[];
+}
+
 export type ParseResult =
   | { readonly ok: true; readonly event: ErrorEvent }
-  | {
-      readonly ok: false;
-      readonly reason: 'too_large' | 'invalid_json' | 'unsupported_version' | 'invalid_event';
-      readonly issues: readonly Issue[];
-    };
+  | Rejection<'too_large' | 'invalid_json' | 'unsupported_version' | 'invalid_event'>;
 
 const reject = (
   reason: Exclude<ParseResult, { ok: true }>['reason'],
@@ -78,10 +83,10 @@ export function parseErrorEvent(body: string): ParseResult {
 
   const result = errorEventSchema.safeParse(data);
   if (result.success) return { ok: true, event: result.data };
-  // Zod messages can quote the input, and an unknown key is itself input. Only our own field names
-  // and the rule leave this function.
-  const issues = result.error.issues
-    .slice(0, MAX_ISSUES)
-    .map(({ path, code }) => ({ path: path.join('.'), rule: code }));
-  return reject('invalid_event', issues);
+  return reject('invalid_event', describeIssues(result.error));
 }
+
+/** Zod messages can quote the input, and an unknown key is itself input. Only our own field names and
+ * the rule leave this function. */
+export const describeIssues = (error: z.ZodError): Issue[] =>
+  error.issues.slice(0, MAX_ISSUES).map(({ path, code }) => ({ path: path.join('.'), rule: code }));

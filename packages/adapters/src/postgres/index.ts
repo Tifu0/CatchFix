@@ -5,13 +5,16 @@ import type {
   EventStore,
   GroupRule,
   GroupState,
+  SourceMapStore,
 } from '@catchfix/domain';
 import type { Pool, PoolClient } from 'pg';
+import { createSourceMapStore } from './source-maps.ts';
+import { inTransaction } from './transaction.ts';
 
 const KEPT_EVENTS = 20;
 const KEPT_DAYS = 30;
 
-export interface PostgresStore extends EventStore {
+export interface PostgresStore extends EventStore, SourceMapStore {
   createProject(project: { id: string; name: string; keyHash: string }): Promise<void>;
   replaceKey(projectId: string, keyHash: string): Promise<void>;
   deleteExpiredEvents(now: Date): Promise<void>;
@@ -19,6 +22,8 @@ export interface PostgresStore extends EventStore {
 
 export function createPostgresStore(pool: Pool): PostgresStore {
   return {
+    ...createSourceMapStore(pool),
+
     async createProject({ id, name, keyHash }) {
       await pool.query('insert into projects (id, name, key_hash) values ($1, $2, $3)', [
         id,
@@ -172,19 +177,4 @@ async function findGroup(
         fixCommit: row.fix_commit,
       }
     : null;
-}
-
-async function inTransaction<T>(pool: Pool, work: (client: PoolClient) => Promise<T>): Promise<T> {
-  const client = await pool.connect();
-  try {
-    await client.query('begin');
-    const result = await work(client);
-    await client.query('commit');
-    client.release();
-    return result;
-  } catch (error) {
-    // Discards the connection, which rolls back even if the connection itself is what failed.
-    client.release(true);
-    throw error;
-  }
 }

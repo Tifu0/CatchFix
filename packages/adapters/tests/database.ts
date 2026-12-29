@@ -18,7 +18,8 @@ export async function createTestDatabase() {
     url: url.href,
     async drop() {
       await pool.end();
-      await runAsAdmin(`drop database ${name} with (force)`);
+      // Not `with (force)`: it kills connections that are still closing, and the driver raises.
+      await runAsAdmin(`drop database ${name}`);
     },
   };
 }
