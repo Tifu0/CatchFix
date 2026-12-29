@@ -16,6 +16,7 @@ progress.
 | `packages/domain`    | Pure rules, with no I/O, clock or environment access    |
 | `packages/adapters`  | PostgreSQL storage and its migrations                   |
 | `packages/sdk-python`| Reports errors of ASGI applications, such as FastAPI    |
+| `packages/sdk-js`    | Reports errors of a Next.js server and of browsers      |
 | `apps/web`           | Next.js application. For now, only the ingest API       |
 | `tests/`             | Checks that span packages, such as the dependency rule  |
 

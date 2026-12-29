@@ -9,7 +9,7 @@
   "scripts": {
     "lint": "biome check .",
     "format": "biome check --write .",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p apps/web",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p apps/web && tsc --noEmit -p packages/sdk-js",
     "test": "vitest run --project unit",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
     "sync-vocabulary": "node scripts/sync-vocabulary.mjs && biome check --write packages/domain/src/sanitization/vocabulary.ts",

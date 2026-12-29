@@ -16,5 +16,6 @@ A behaviour change starts here, continues with a failing test, and ends in code.
 | [008](008-storage.md) | What any store must guarantee, retention and API keys |
 | [009](009-ingest-api.md) | HTTP contract, order of checks and logging |
 | [010](010-sdk-python.md) | What the Python SDK reads, and how it protects its host |
+| [011](011-sdk-js.md) | What the Next.js SDK captures, and the route for browser errors |
 
 `vectors/` holds JSON cases that every language implementation must pass.

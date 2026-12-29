@@ -1,0 +1,13 @@
+{
+  "name": "@catchfix/sdk-js",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./browser": "./src/browser.ts",
+    "./server": "./src/server.ts"
+  },
+  "dependencies": {
+    "@catchfix/contracts": "workspace:*",
+    "@catchfix/domain": "workspace:*"
+  }
+}
