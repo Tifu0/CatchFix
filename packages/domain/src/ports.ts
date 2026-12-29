@@ -236,6 +236,8 @@ export interface PullRequestInput {
   readonly errorType: string;
   readonly diagnosis: string;
   readonly review: { readonly impact: Impact; readonly reasons: readonly HighImpactReason[] };
+  /** Tests that fail in the mirror with and without the patch. */
+  readonly knownFailures: readonly string[];
 }
 
 /** What reaches the monitored project. */

@@ -82,11 +82,18 @@ export function createDelivery(
   };
 }
 
-function describePullRequest({ diagnosis, review }: PullRequestInput, footer: string): string {
+function describePullRequest(input: PullRequestInput, footer: string): string {
+  const { diagnosis, review, knownFailures } = input;
   const reasons = review.reasons.map((reason) => IMPACT_REASONS[reason]).join('; ');
   return [
     review.impact === 'high' ? `**Impacto alto**: ${reasons}.` : '**Impacto normal**.',
-    'Otra sesión comprobó que la prueba nueva falla sin el arreglo y pasa con él, y que pasan todas las demás.',
+    'Otra sesión comprobó que la prueba nueva falla sin el arreglo y pasa con él.',
+    ...(knownFailures.length > 0
+      ? [
+          'El resto de la suite no tiene fallos nuevos. Esto falla también sin el arreglo, así que no demuestra nada:',
+          quote(knownFailures.join('\n')),
+        ]
+      : ['El resto de la suite pasa.']),
     'Diagnóstico del agente:',
     quote(diagnosis),
     footer,

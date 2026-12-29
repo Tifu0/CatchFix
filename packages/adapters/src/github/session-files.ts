@@ -142,8 +142,11 @@ ${COMMON}
    there. Run the new tests of \`testFiles\`. Note whether they pass, and the type of the error that
    makes them fail.
 3. With the fix: go back with \`git checkout HEAD -- .\` and run the same tests.
-4. Run the whole test suite of the project, all its parts. If a part cannot run here, or fails, it has
-   not passed, even if the patch is not to blame.
+4. Run the whole test suite of the project, all its parts. List in \`failed\` the full name of each test
+   that fails, of each test file that cannot load, and of each part that cannot run here.
+   If there are any, run those again without the patch, in a separate folder made with
+   \`git worktree add --detach <folder> HEAD^\`, prepared in the same way. List in \`failedWithoutPatch\`,
+   with the same names, those that also fail there. Remove the folder afterwards.
 5. Check that \`git status\` is clean and \`HEAD\` has not moved.
 6. Write \`.catchfix/result.json\` with what you saw, never with what you expected:
 
@@ -151,7 +154,7 @@ ${COMMON}
 {
   "withoutFix": { "passed": false, "errorType": "ValueError" },
   "withFix": { "passed": true },
-  "suite": { "passed": true }
+  "suite": { "failed": [], "failedWithoutPatch": [] }
 }
 \`\`\`
 

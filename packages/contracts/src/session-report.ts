@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const MAX_REPORT_TEXT = 10_000;
+const testNames = z.array(z.string().max(500)).max(500);
 
 const signalSchema = z.object({
   event: z.enum(['Stop', 'StopFailure']),
@@ -16,7 +17,7 @@ const repairResultSchema = z.object({
 const verificationResultSchema = z.object({
   withoutFix: z.object({ passed: z.boolean(), errorType: z.string().max(200).nullable() }),
   withFix: z.object({ passed: z.boolean() }),
-  suite: z.object({ passed: z.boolean() }),
+  suite: z.object({ failed: testNames, failedWithoutPatch: testNames }),
 });
 
 /** How the session ended, written by a hook. */

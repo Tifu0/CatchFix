@@ -3,7 +3,11 @@ export interface Evidence {
   readonly commit: string;
   readonly withoutFix: { readonly passed: boolean; readonly errorType: string | null };
   readonly withFix: { readonly passed: boolean };
-  readonly suite: { readonly passed: boolean };
+  /** What fails in the whole suite, and which of it also fails in the commit before the patch. */
+  readonly suite: {
+    readonly failed: readonly string[];
+    readonly failedWithoutPatch: readonly string[];
+  };
 }
 
 export type EvidenceFailure =
@@ -22,7 +26,8 @@ export function checkEvidence(
     failures.push('different_error');
   }
   if (!withFix.passed) failures.push('fix_failed');
-  if (!suite.passed) failures.push('suite_failed');
+  if (suite.failed.some((name) => !suite.failedWithoutPatch.includes(name)))
+    failures.push('suite_failed');
   return failures;
 }
 
