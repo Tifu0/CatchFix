@@ -36,14 +36,11 @@ export function createFakeGitHub(names: readonly string[]) {
   const writeTree = (repository: string, entries: readonly TreeEntry[], base?: string) => {
     const env = { GIT_INDEX_FILE: join(root, `index-${Math.random()}`) };
     if (base) git(repository, ['read-tree', base], '', env);
-    for (const { path, mode, sha, content } of entries) {
-      if (sha === null) git(repository, ['update-index', '--force-remove', path], '', env);
-      else {
-        const blob = sha ?? text(repository, ['hash-object', '-w', '--stdin'], content);
-        const info = `${mode},${blob},${path}`;
-        git(repository, ['update-index', '--add', '--cacheinfo', info], '', env);
-      }
-    }
+    const lines = entries.map(({ path, mode, sha, content }) => {
+      if (sha === null) return `0 ${'0'.repeat(40)}\t${path}\n`;
+      return `${mode} ${sha ?? text(repository, ['hash-object', '-w', '--stdin'], content)}\t${path}\n`;
+    });
+    git(repository, ['update-index', '--index-info'], lines.join(''), env);
     return text(repository, ['write-tree'], '', env);
   };
   const commit = (

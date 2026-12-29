@@ -1,5 +1,5 @@
 const VETOED_NAMES = new Set(['.mcp.json', 'claude.md', 'claude.local.md', 'agents.md']);
-const VETOED_DIRECTORIES = new Set(['.claude', '.cursor', '.husky']);
+const VETOED_DIRECTORIES = new Set(['.claude', '.catchfix', '.cursor', '.husky']);
 
 const TEST_FILES = compileGlobs([
   '**/tests/**',

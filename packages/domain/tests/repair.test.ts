@@ -41,7 +41,7 @@ const test: FileChange = {
 let log: string[];
 let queue: number;
 let pass: number;
-let work: (RunWork & { key: string }) | null;
+let work: (RunWork & { key: string | null }) | null;
 let attempts: Attempt[];
 let ended: RunResult | null;
 let requeuedTo: Date | null;
@@ -129,6 +129,9 @@ beforeEach(() => {
           pass,
           providerId: 'claude',
           key,
+          patchCommit: null,
+          pinnedCommit: null,
+          diagnosis: null,
           ...stage,
         };
         return true;

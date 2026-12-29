@@ -10,4 +10,5 @@ export {
   parseErrorEvent,
 } from './error-event.ts';
 export * from './read-body.ts';
+export * from './session-report.ts';
 export * from './source-map.ts';

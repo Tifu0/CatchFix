@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { formatDate, formatNumber } from '../../src/labels.ts';
 import { openPanel } from '../../src/panel.ts';
+import { canRepair } from '../../src/services.ts';
 import { ActionForm } from './action-form.tsx';
 import { createProject, switchAgent } from './actions.ts';
 
@@ -39,7 +40,9 @@ export default async function ProjectsPage() {
             ? 'Al apagarlas no empieza ninguna más. Las que están en marcha terminan.'
             : 'Los errores esperan en la cola y no se repara ninguno.'}
         </p>
-        <p>El agente todavía no está conectado, así que de momento no se repara nada.</p>
+        {!canRepair() && (
+          <p>Faltan ajustes para conectar el agente, así que de momento no se repara nada.</p>
+        )}
         <ActionForm
           action={switchAgent}
           values={{ enabled: enabled ? 'no' : 'yes' }}

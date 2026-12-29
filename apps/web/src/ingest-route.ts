@@ -14,11 +14,12 @@ export interface IngestRouteDependencies {
   /** By default, the limit of an error event. */
   readonly maxBytes?: number;
   readonly log: (entry: IngestLog) => void;
+  readonly onAccepted?: (projectId: string) => void;
 }
 
 export async function handleIngest(
   request: Request,
-  { ingest, log, maxBytes }: IngestRouteDependencies,
+  { ingest, log, maxBytes, onAccepted }: IngestRouteDependencies,
 ): Promise<Response> {
   try {
     const body = await readBody(request, maxBytes);
@@ -27,6 +28,7 @@ export async function handleIngest(
         ? { status: 'rejected', reason: 'too_large', issues: [] }
         : await ingest({ apiKey: readApiKey(request), body, now: new Date() });
     log(describeResult(result));
+    if (result.status === 'accepted') onAccepted?.(result.projectId);
     return toResponse(result);
   } catch (error) {
     // Never the message: database errors quote the values of the query.

@@ -7,6 +7,8 @@ export interface FileChange {
   readonly previousPath: string | null;
   readonly status: 'added' | 'modified' | 'deleted' | 'renamed';
   readonly kind: 'file' | 'symlink' | 'submodule';
+  /** False when its lines are not known: binary, too large, or only its mode changed. */
+  readonly readable: boolean;
   readonly addedLines: readonly string[];
   readonly removedLines: readonly string[];
 }
@@ -24,6 +26,7 @@ export type RejectionReason =
   | 'empty_patch'
   | 'unsafe_path'
   | 'special_file'
+  | 'unreadable_file'
   | 'vetoed_path'
   | 'tests_removed'
   | 'tests_skipped'
@@ -69,6 +72,7 @@ function findRejections(files: readonly FileChange[]): RejectionReason[] {
   return onlyTrue<RejectionReason>([
     ['unsafe_path', !paths.every(isSafePath)],
     ['special_file', files.some((file) => file.kind !== 'file')],
+    ['unreadable_file', files.some((file) => !file.readable)],
     ['vetoed_path', paths.some(isVetoedPath)],
     ['tests_removed', tests.removed],
     ['tests_skipped', tests.skipped],

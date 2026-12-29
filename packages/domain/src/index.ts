@@ -8,6 +8,8 @@ export * from './merge.ts';
 export * from './patch/evidence.ts';
 export * from './patch/review.ts';
 export * from './ports.ts';
+export * from './repair.ts';
 export * from './sanitization/index.ts';
+export * from './session-outcome.ts';
 export * from './translate.ts';
 export * from './upload-source-maps.ts';
