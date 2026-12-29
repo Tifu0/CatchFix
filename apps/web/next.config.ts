@@ -13,7 +13,7 @@ const securityHeaders = [
 
 const config: NextConfig = {
   poweredByHeader: false,
-  transpilePackages: ['@catchfix/contracts', '@catchfix/domain'],
+  transpilePackages: ['@catchfix/adapters', '@catchfix/contracts', '@catchfix/domain'],
   headers: async () => [{ source: '/:path*', headers: securityHeaders }],
 };
 
