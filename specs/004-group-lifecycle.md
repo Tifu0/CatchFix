@@ -10,6 +10,7 @@ A group is every occurrence with one fingerprint in one project.
 | `open` | `run_started` | `fixing` |
 | `fixing` | `pr_opened` | `proposed` |
 | `fixing` | `run_failed`: not reproduced, rejected, failed or expired | `needs_human` |
+| `fixing` | `run_requeued`: no provider had quota (007) | `open`, same episode |
 | `proposed` | `pr_merged`, with the merge commit | `resolved` |
 | `proposed` | `pr_closed` without merging | `needs_human` |
 | `needs_human` | `retry_requested` by a person | `open`, same episode |
