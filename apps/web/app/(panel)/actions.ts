@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { formatApiKey, hashApiKey, setIgnored, transition } from '@catchfix/domain';
 import { revalidatePath } from 'next/cache';
 import { openPanel } from '../../src/panel.ts';
-import { toProjectId } from '../../src/panel-input.ts';
+import { parseRepository, toProjectId } from '../../src/panel-input.ts';
 
 export interface ActionState {
   readonly error?: string;
@@ -26,6 +26,18 @@ export async function createProject(_: ActionState, form: FormData): Promise<Act
   if (!created) return { error: 'Ya hay un proyecto con ese nombre.' };
   revalidatePath('/');
   return { key };
+}
+
+export async function changeRepository(_: ActionState, form: FormData): Promise<ActionState> {
+  const { store } = await openPanel();
+  const text = readText(form, 'repository');
+  const repository = parseRepository(text);
+  if (text !== '' && repository === null) {
+    return { error: 'Escribe el repositorio como propietario/nombre, o pega su dirección.' };
+  }
+  const changed = await store.setRepository(readText(form, 'project'), repository);
+  revalidatePath('/', 'layout');
+  return changed ? {} : { error: 'Ese proyecto ya no existe.' };
 }
 
 export async function replaceKey(_: ActionState, form: FormData): Promise<ActionState> {

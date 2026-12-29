@@ -14,6 +14,16 @@ export function toProjectId(name: string): string | null {
   return id.slice(0, MAX_ID).replace(/-$/, '') || null;
 }
 
+/** Reads `owner/name` or the address of the repository. */
+export function parseRepository(text: string): string | null {
+  const name = text
+    .trim()
+    .replace(/^https:\/\/github\.com\//, '')
+    .replace(/\/$/, '')
+    .replace(/\.git$/, '');
+  return /^[A-Za-z0-9-]{1,39}\/(?!\.{1,2}$)[A-Za-z0-9_.-]{1,100}$/.test(name) ? name : null;
+}
+
 export function parsePage(value: unknown): number {
   const page = typeof value === 'string' && /^[0-9]{1,5}$/.test(value) ? Number(value) : 1;
   return Math.min(Math.max(page, 1), MAX_PAGE);
