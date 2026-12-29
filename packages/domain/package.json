@@ -7,6 +7,7 @@
     "./sanitization": "./src/sanitization/index.ts"
   },
   "dependencies": {
-    "@catchfix/contracts": "workspace:*"
+    "@catchfix/contracts": "workspace:*",
+    "@jridgewell/sourcemap-codec": "^1.6.0"
   }
 }

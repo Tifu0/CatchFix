@@ -135,6 +135,12 @@ describe('browser errors', () => {
     expect(fingerprint('shop', minified('9c', 'b'))).toEqual(first);
   });
 
+  it('treats an untranslated server stack in the same way', () => {
+    const server: ErrorEvent = { ...base, component: 'web-server' };
+    expect(fingerprint('shop', server).basis).toBe('app');
+    expect(fingerprint('shop', server, { translated: false }).basis).toBe('untranslated');
+  });
+
   it('never mixes an untranslated error with one that has no frames', () => {
     const empty = fingerprint('shop', { ...browser, frames: [] });
     expect(empty.basis).toBe('message');

@@ -1,5 +1,10 @@
 import { createPostgresStore } from '@catchfix/adapters/postgres';
-import { type IngestInput, ingestEvent, type SourceControl } from '@catchfix/domain';
+import {
+  type IngestInput,
+  ingestEvent,
+  type SourceControl,
+  uploadSourceMaps,
+} from '@catchfix/domain';
 import pg from 'pg';
 
 const EVENTS_PER_MINUTE = 120;
@@ -36,7 +41,15 @@ export async function ingest(input: IngestInput) {
       findFixCommit: (...args) => getStore().findFixCommit(...args),
       record: (...args) => getStore().record(...args),
     },
+    findSourceMaps: (...args) => getStore().findSourceMaps(...args),
     sourceControl: noSourceControl,
     eventsPerMinute: EVENTS_PER_MINUTE,
+  });
+}
+
+export async function saveSourceMaps(input: IngestInput) {
+  return uploadSourceMaps(input, {
+    findProject: (...args) => getStore().findProject(...args),
+    saveSourceMaps: (...args) => getStore().saveSourceMaps(...args),
   });
 }

@@ -74,6 +74,7 @@ beforeEach(() => {
   dependencies = {
     store,
     eventsPerMinute: 120,
+    findSourceMaps: async () => null,
     sourceControl: { containsCommit: async () => 'no' },
   };
   answer(async () => 'no');
@@ -98,9 +99,34 @@ describe('accepting an event', () => {
     expect(store.group).toMatchObject({ state: 'open', occurrences: 2 });
   });
 
-  it('marks a browser stack as untranslated while there are no source maps', async () => {
+  it('records a browser stack without source maps as untranslated', async () => {
     await ingest({ component: 'browser' });
     expect(store.records[0]?.fingerprint.basis).toBe('untranslated');
+  });
+
+  it('translates before computing the fingerprint, and takes the commit of the build', async () => {
+    const file = '_next/static/chunks/1f.js';
+    const queries: unknown[] = [];
+    dependencies = {
+      ...dependencies,
+      findSourceMaps: async (projectId, query) => {
+        queries.push([projectId, query]);
+        const source = { path: 'app/page.tsx', scopes: [] };
+        return {
+          commit: 'b'.repeat(40),
+          maps: new Map([[file, { file, sources: [source], mappings: 'AAAA' }]]),
+        };
+      },
+    };
+    const frames = [{ file, function: 'a', line: 1, column: 1, inApp: true }];
+    await ingest({ component: 'browser', frames });
+    const query = { commit: event.commit, files: [file], anyBuild: true };
+    expect(queries).toEqual([['shop', query]]);
+    expect(store.records[0]?.fingerprint.basis).toBe('app');
+    expect(store.records[0]?.event).toMatchObject({
+      commit: 'b'.repeat(40),
+      frames: [{ file: 'app/page.tsx', function: null }],
+    });
   });
 
   it('replaces a date from the future with the time of arrival', async () => {

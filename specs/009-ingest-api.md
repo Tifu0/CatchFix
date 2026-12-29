@@ -14,7 +14,7 @@
 ## Order
 
 Key format, size, schema, and only then the database. Most garbage never wakes it up, which matters
-because the free plan charges for active time. Then: admit (008), sanitize (002), fingerprint (003),
+because the free plan charges for active time. Then: admit (008), sanitize (002), translate (012), fingerprint (003),
 ask whether the commit contains the fix, and record.
 
 ## Invariants

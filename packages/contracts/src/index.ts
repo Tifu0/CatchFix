@@ -1,2 +1,13 @@
-export * from './error-event.ts';
+export {
+  type Component,
+  type Environment,
+  type ErrorEvent,
+  errorEventSchema,
+  type Frame,
+  type Issue,
+  MAX_BODY_BYTES,
+  type ParseResult,
+  parseErrorEvent,
+} from './error-event.ts';
 export * from './read-body.ts';
+export * from './source-map.ts';

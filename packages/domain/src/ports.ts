@@ -1,4 +1,4 @@
-import type { ErrorEvent } from '@catchfix/contracts';
+import type { ErrorEvent, SourceMapFile, SourceMapUpload } from '@catchfix/contracts';
 import type { Fingerprint } from './fingerprint.ts';
 import type { ErrorGroup } from './lifecycle.ts';
 
@@ -24,6 +24,25 @@ export interface EventStore {
   findFixCommit(projectId: string, fingerprint: string): Promise<string | null>;
   /** Gives `null` if the event ID was already recorded under another fingerprint. */
   record(record: EventRecord, rule: GroupRule): Promise<ErrorGroup | null>;
+}
+
+export interface SourceMapQuery {
+  readonly commit: string;
+  readonly files: readonly string[];
+  /** Whether another build may answer, if it has more of the files. */
+  readonly anyBuild: boolean;
+}
+
+export interface SourceMaps {
+  readonly commit: string;
+  readonly maps: ReadonlyMap<string, SourceMapFile>;
+}
+
+/** Which build answers, and what is kept, is in spec 012. */
+export interface SourceMapStore {
+  findProject(keyHash: string): Promise<string | null>;
+  saveSourceMaps(projectId: string, upload: SourceMapUpload, now: Date): Promise<void>;
+  findSourceMaps(projectId: string, query: SourceMapQuery): Promise<SourceMaps | null>;
 }
 
 export interface SourceControl {

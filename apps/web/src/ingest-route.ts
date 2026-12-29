@@ -11,15 +11,17 @@ export type IngestLog =
 
 export interface IngestRouteDependencies {
   readonly ingest: (input: IngestInput) => Promise<IngestResult>;
+  /** By default, the limit of an error event. */
+  readonly maxBytes?: number;
   readonly log: (entry: IngestLog) => void;
 }
 
 export async function handleIngest(
   request: Request,
-  { ingest, log }: IngestRouteDependencies,
+  { ingest, log, maxBytes }: IngestRouteDependencies,
 ): Promise<Response> {
   try {
-    const body = await readBody(request);
+    const body = await readBody(request, maxBytes);
     const result: IngestResult =
       body === null
         ? { status: 'rejected', reason: 'too_large', issues: [] }

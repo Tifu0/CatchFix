@@ -9,3 +9,5 @@ export * from './patch/evidence.ts';
 export * from './patch/review.ts';
 export * from './ports.ts';
 export * from './sanitization/index.ts';
+export * from './translate.ts';
+export * from './upload-source-maps.ts';
