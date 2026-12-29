@@ -118,6 +118,8 @@ export function createFakeGitHub(names: readonly string[]) {
       case 'GET git/trees':
         return { tree: listTree(repository, tail), truncated: false };
       case 'POST git/trees':
+        // Neither does GitHub accept an empty one.
+        if ((tree as unknown[]).length === 0) throw new Error('Invalid tree');
         return { sha: writeTree(repository, tree, base_tree) };
       case 'GET git/blobs': {
         const blob = git(repository, ['cat-file', 'blob', tail]);
