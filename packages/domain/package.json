@@ -1,0 +1,11 @@
+{
+  "name": "@catchfix/domain",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@catchfix/contracts": "workspace:*"
+  }
+}
