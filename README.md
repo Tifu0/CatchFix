@@ -128,5 +128,9 @@ uv run pytest
 
 ## Licence
 
-Copyright (C) 2026 Tifu0. CatchFix is free software under the
-[GNU Affero General Public License, version 3](LICENSE). It comes without any warranty.
+Copyright (C) 2026 Tifu0. CatchFix is free software and comes without any warranty.
+
+- The SDKs are under the [MIT licence](packages/sdk-js/LICENSE), so you can install them in any
+  application, open source or not. It covers `packages/sdk-js`, `packages/sdk-python`, and the code that
+  they share with the server: `packages/contracts` and `packages/domain/src/sanitization`.
+- Everything else is under the [GNU Affero General Public License, version 3](LICENSE).

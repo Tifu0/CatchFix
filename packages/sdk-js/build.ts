@@ -41,6 +41,7 @@ export async function buildPackage(directory: string): Promise<void> {
   const published = {
     name: manifest.name,
     version: manifest.version,
+    license: manifest.license,
     description: 'Reports the errors of a Next.js application to CatchFix',
     type: 'module',
     sideEffects: false,
@@ -53,7 +54,9 @@ export async function buildPackage(directory: string): Promise<void> {
     dependencies,
   };
   await writeFile(join(directory, 'package.json'), `${JSON.stringify(published, null, 2)}\n`);
-  await copyFile(join(root, 'README.md'), join(directory, 'README.md'));
+  for (const file of ['README.md', 'LICENSE']) {
+    await copyFile(join(root, file), join(directory, file));
+  }
 }
 
 async function writeTypes(directory: string): Promise<void> {

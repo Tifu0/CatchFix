@@ -11,8 +11,8 @@ repairs, and you can leave it for later.
 
 > **Licence:** CatchFix is under the [AGPL-3.0](../LICENSE). You can deploy and change your copy. If you
 > change it and let other people use it over a network, you must offer them your source code. The SDK
-> that you install in your application is under the same licence, so check what that means for you if
-> the application is not open source.
+> that you install in your application is under the [MIT licence](../packages/sdk-js/LICENSE), so the
+> application can stay private.
 
 ## Before you start
 
