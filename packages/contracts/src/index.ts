@@ -1,1 +1,1 @@
-export {};
+export * from './error-event.ts';

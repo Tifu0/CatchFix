@@ -17,9 +17,12 @@ Status: v0, contracts and pure domain. Nothing is deployed yet.
 
 ## Develop
 
-Requires Node.js 22.12 or later and pnpm 10.
+Requires Node.js 22.12 or later, pnpm 10 and, for the Python SDK, uv.
 
 ```sh
 pnpm install
-pnpm check   # lint, types and tests
+pnpm check   # lint, types and TypeScript tests
+
+cd packages/sdk-python
+uv run pytest
 ```
