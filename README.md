@@ -23,6 +23,7 @@ Requires Node.js 22.12 or later, pnpm 10 and, for the Python SDK, uv.
 ```sh
 pnpm install
 pnpm check   # lint, types and TypeScript tests
+pnpm test:db # adapter tests; needs PostgreSQL (see packages/adapters/tests/database.ts)
 
 cd packages/sdk-python
 uv run pytest
