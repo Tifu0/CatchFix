@@ -4,37 +4,26 @@ import type {
   EventRecord,
   EventStore,
   GroupRule,
-  GroupState,
+  PanelStore,
   SourceMapStore,
 } from '@catchfix/domain';
 import type { Pool, PoolClient } from 'pg';
+import { findGroup, lockGroup } from './group.ts';
+import { createPanelStore } from './panel.ts';
 import { createSourceMapStore } from './source-maps.ts';
 import { inTransaction } from './transaction.ts';
 
 const KEPT_EVENTS = 20;
 const KEPT_DAYS = 30;
 
-export interface PostgresStore extends EventStore, SourceMapStore {
-  createProject(project: { id: string; name: string; keyHash: string }): Promise<void>;
-  replaceKey(projectId: string, keyHash: string): Promise<void>;
+export interface PostgresStore extends EventStore, SourceMapStore, PanelStore {
   deleteExpiredEvents(now: Date): Promise<void>;
 }
 
 export function createPostgresStore(pool: Pool): PostgresStore {
   return {
     ...createSourceMapStore(pool),
-
-    async createProject({ id, name, keyHash }) {
-      await pool.query('insert into projects (id, name, key_hash) values ($1, $2, $3)', [
-        id,
-        name,
-        keyHash,
-      ]);
-    },
-
-    async replaceKey(projectId, keyHash) {
-      await pool.query('update projects set key_hash = $2 where id = $1', [projectId, keyHash]);
-    },
+    ...createPanelStore(pool),
 
     async deleteExpiredEvents(now) {
       await pool.query(
@@ -85,9 +74,7 @@ async function recordEvent(
   { projectId, fingerprint, event, receivedAt }: EventRecord,
   rule: GroupRule,
 ): Promise<ErrorGroup | null> {
-  await client.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [
-    JSON.stringify([projectId, fingerprint.value]),
-  ]);
+  await lockGroup(client, projectId, fingerprint.value);
   const known = await client.query('select from events where project_id = $1 and event_id = $2', [
     projectId,
     event.eventId,
@@ -140,41 +127,4 @@ async function recordEvent(
     [groupId, KEPT_EVENTS],
   );
   return group;
-}
-
-interface GroupRow {
-  state: GroupState;
-  ignored: boolean;
-  episode: number;
-  occurrences: string;
-  first_seen_at: Date;
-  last_seen_at: Date;
-  fix_commit: string | null;
-  commits: string[];
-}
-
-async function findGroup(
-  client: PoolClient,
-  projectId: string,
-  fingerprint: string,
-): Promise<ErrorGroup | null> {
-  const { rows } = await client.query<GroupRow>(
-    `select g.*, array(select commit_sha from group_commits where group_id = g.id
-                       order by commit_sha collate "C") as commits
-     from error_groups g where project_id = $1 and fingerprint = $2`,
-    [projectId, fingerprint],
-  );
-  const [row] = rows;
-  return row
-    ? {
-        state: row.state,
-        ignored: row.ignored,
-        episode: row.episode,
-        occurrences: Number(row.occurrences),
-        firstSeenAt: row.first_seen_at.toISOString(),
-        lastSeenAt: row.last_seen_at.toISOString(),
-        commits: row.commits,
-        fixCommit: row.fix_commit,
-      }
-    : null;
 }
