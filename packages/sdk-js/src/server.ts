@@ -2,6 +2,7 @@ import { type Component, type ErrorEvent, parseErrorEvent, readBody } from '@cat
 import { sanitizeEvent } from '@catchfix/domain/sanitization';
 import { createDelivery } from './delivery.ts';
 import { describeError } from './event.ts';
+import { findWrongSetting } from './settings.ts';
 import { type Counted, Throttle } from './throttle.ts';
 
 const BROWSER_REPORTS_PER_MINUTE = 30;
@@ -87,21 +88,6 @@ export function createErrorReporter(options: ReporterOptions): ErrorReporter {
 }
 
 const respond = (status: number) => new Response(null, { status });
-
-function findWrongSetting(options: ReporterOptions): string | null {
-  if (!isSafeEndpoint(options.endpoint ?? '')) return 'endpoint';
-  if (!/^cfx_[A-Za-z0-9_-]{43}$/.test(options.apiKey ?? '')) return 'apiKey';
-  if (!/^[0-9a-f]{40}$/.test(options.commit ?? '')) return 'commit';
-  const environments = ['production', 'preview', 'development'];
-  return environments.includes(options.environment ?? '') ? null : 'environment';
-}
-
-function isSafeEndpoint(endpoint: string): boolean {
-  if (!URL.canParse(endpoint)) return false;
-  const { protocol, hostname } = new URL(endpoint);
-  const isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(hostname);
-  return protocol === 'https:' || (protocol === 'http:' && isLocal);
-}
 
 function isSameOrigin(request: Request): boolean {
   const origin = request.headers.get('origin') ?? '';
