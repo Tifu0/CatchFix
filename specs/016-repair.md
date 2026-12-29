@@ -23,7 +23,8 @@ attached to the sessions.
   in CatchFix. `main` is compared with them before every session and restored if it differs, because
   a session can push to any branch of the mirror.
 - The copy leaves out `.github/`, `.claude/`, `.cursor/`, `.husky/`, `.mcp.json`, `.catchfix/` and
-  submodules, at any depth. The project's own agent settings must not replace ours.
+  submodules, at any depth. The project's own agent settings must not replace ours. The only
+  exception is `.catchfix/verify.json` in the root (see Verification).
 - The code is that of the failing commit, not of the default branch. If that commit no longer exists,
   the run fails.
 - Every copied blob is checked against its Git hash.
@@ -76,6 +77,46 @@ session does not decide it.
 
 What fails in the suite is run again in the commit before the patch. The session reports both lists
 and CatchFix compares them, so the session does not judge which failures matter.
+
+### Without a model
+
+Running tests needs no model, and a model spends the owner's quota on every step. A project can list
+its commands in `.catchfix/verify.json`. The `UserPromptSubmit` hook then does the whole check and
+refuses the prompt, so the session ends without calling a model.
+
+```json
+{
+  "setup": ["python3 -m venv .venv", ".venv/bin/pip install -r requirements.lock"],
+  "suites": [
+    {
+      "name": "backend",
+      "directory": ".",
+      "tests": "tests/*.py",
+      "command": ".venv/bin/pytest --junitxml={report} {files}",
+      "all": ""
+    },
+    { "name": "types", "directory": "web", "command": "npx tsc --noEmit" }
+  ]
+}
+```
+
+- `setup` runs in the root, once in a copy of the commit before the patch and once in the pinned one.
+- `{report}` is where the command leaves a JUnit report. A suite without it is one check: it fails if
+  the command does. `{files}` is the new tests that match `tests` (`*` crosses directories), or `all`
+  for the whole suite.
+- **The hook can only accept.** It writes a result when the new tests fail without the fix with the
+  type of the captured error, pass with it, and the suite has no failure that the patch adds. In any
+  other case, a missing or broken `verify.json` included, it leaves no result and the model does the
+  whole check as before. A mistake in the hook then costs quota, not a good repair.
+- A run counts only if it wrote its report, ran some test and ended with 0 or 1. A runner that stops
+  halfway would fail the same in both commits and hide everything it did not run. For the same
+  reason, a suite with failures cannot run fewer tests with the patch than without it.
+- Two tests with one name count as two, so that an old failure does not hide a new one.
+- The file comes from the failing commit. The agent cannot change it, because a patch that touches
+  `.catchfix/` is refused (006).
+- The commands do not get the variables of the session that hold tokens. This keeps them from a test
+  that prints its environment, not from code that attacks the machine.
+- The hook gives up after 25 minutes, which leaves time for the model within the limit of a run.
 
 ## Pull request
 

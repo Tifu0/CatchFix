@@ -44,6 +44,9 @@ beforeEach(() => {
       file('.claude/settings.json', '{}'),
       file('.github/workflows/deploy.yml', 'on: push\n'),
       file('web/.mcp.json', '{}'),
+      file('.catchfix/verify.json', '{"suites":[]}'),
+      file('.catchfix/repair.md', 'Not ours\n'),
+      file('web/.catchfix/verify.json', '{}'),
     ],
     { branch: 'main' },
   );
@@ -64,7 +67,9 @@ describe('mirror', () => {
     const commit = await prepare();
     const files = listFiles(commit);
     expect(files).toEqual(expect.arrayContaining(['app/dates.py', 'CLAUDE.md', 'logo.png']));
-    expect(files.filter((path) => /\.github|\.mcp/.test(path))).toEqual([]);
+    expect(files.filter((path) => /\.github|\.mcp|web/.test(path))).toEqual([]);
+    expect(github.git(MIRROR, 'show', `${commit}:.catchfix/verify.json`)).toBe('{"suites":[]}');
+    expect(github.git(MIRROR, 'show', `${commit}:.catchfix/repair.md`)).not.toContain('Not ours');
     expect(github.git(MIRROR, 'show', `${commit}:.claude/settings.json`)).toContain('ConfigChange');
     expect(github.git(MIRROR, 'ls-tree', commit, 'run.sh')).toMatch(/^100755/);
     const original = github.git(SHOP, 'rev-parse', `${failing}:logo.png`);
