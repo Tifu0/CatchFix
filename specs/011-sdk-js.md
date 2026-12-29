@@ -60,3 +60,8 @@ Compiled frames count as own code here; translating them is up to the server.
 Monitored projects install a file built with `pnpm pack:sdk`, with a version of its own. Publishing
 to a registry would need an account and a token that nothing else needs. It bundles the code of this
 repository; other libraries stay as normal dependencies, so their licences and updates do too.
+
+The SDKs are under the MIT licence and the rest of the repository under the AGPL-3.0, because an SDK
+runs inside applications that may not be open source. The package may only bundle code from folders
+under MIT: `packages/sdk-js`, `packages/contracts` and `packages/domain/src/sanitization`. Each one has
+its own `LICENSE`, and the package carries it.

@@ -28,6 +28,19 @@ describe('the package for monitored projects', () => {
     expect(JSON.stringify(manifest)).not.toMatch(/workspace|private|@catchfix\/(?!sdk-js)/);
   });
 
+  it('is under the MIT licence and bundles no code under another one', () => {
+    expect(JSON.parse(read('package.json')).license).toBe('MIT');
+    expect(read('LICENSE')).toMatch(/^MIT License\n/);
+    const folders = ['sdk-js/src/', 'contracts/src/', 'domain/src/sanitization/'];
+    // esbuild writes the path of each file before its code.
+    const bundled = ['browser.js', 'server.js', 'source-maps.js'].flatMap((file) =>
+      [...read(file).matchAll(/^\/\/ (\S+\.ts)$/gm)].map((match) => match[1] ?? ''),
+    );
+    const paths = bundled.map((path) => path.replace(/^src\//, 'sdk-js/src/').replace('../', ''));
+    expect(paths).toContain('domain/src/sanitization/index.ts');
+    expect(paths.filter((path) => !folders.some((folder) => path.startsWith(folder)))).toEqual([]);
+  });
+
   it('gives the browser one small file without dependencies', () => {
     expect(read('browser.js')).not.toMatch(/^import |\brequire\(/m);
     expect(gzipSync(read('browser.js')).length).toBeLessThan(10_000);
