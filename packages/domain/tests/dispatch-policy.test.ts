@@ -3,7 +3,11 @@ import {
   DEFAULT_LIMITS,
   type DispatchRequest,
   decideDispatch,
+  findRejection,
+  pickRun,
+  type QueuedRun,
   type QueueEntry,
+  quotaRetryAt,
   type Run,
   sanitizeMessage,
   sortQueue,
@@ -216,8 +220,14 @@ describe('manual launch', () => {
 });
 
 describe('queue', () => {
-  const entry = (groupId: string, hours: number, occurrences: number): QueueEntry => ({
+  const entry = (
+    groupId: string,
+    hours: number,
+    occurrences: number,
+    trigger: QueueEntry['trigger'] = 'automatic',
+  ): QueueEntry => ({
     groupId,
+    trigger,
     queuedAt: minutesAgo(hours * 60),
     occurrences,
   });
@@ -234,6 +244,16 @@ describe('queue', () => {
     ).toEqual(['overdue-rare', 'overdue-frequent', 'frequent', 'rare']);
   });
 
+  it('puts what a person asked for before everything, oldest first', () => {
+    expect(
+      order([
+        entry('overdue', 30, 900),
+        entry('asked-later', 1, 50, 'manual'),
+        entry('asked', 2, 1, 'manual'),
+      ]),
+    ).toEqual(['asked', 'asked-later', 'overdue']);
+  });
+
   it('needs more than 24 hours to be overdue', () => {
     expect(order([entry('day', 24, 1), entry('frequent', 1, 2)])).toEqual(['frequent', 'day']);
   });
@@ -242,5 +262,63 @@ describe('queue', () => {
     const entries = [entry('b', 1, 5), entry('a', 1, 5), entry('older', 2, 5)];
     expect(order(entries)).toEqual(['older', 'a', 'b']);
     expect(entries.map((e) => e.groupId)).toEqual(['b', 'a', 'older']);
+  });
+});
+
+describe('entering the queue', () => {
+  it('does not depend on the switch or the capacity', () => {
+    const active = [run({ startedAt: NOW, endedAt: null })];
+    expect(findRejection(request({ enabled: false, projectRuns: active }))).toBeNull();
+  });
+
+  it('refuses what could never launch', () => {
+    const disabled = request({ enabled: false }, { environment: 'preview' });
+    expect(findRejection(disabled)).toBe('not_production');
+    expect(findRejection(request({}, {}, { state: 'fixing' }))).toBe('group_not_open');
+  });
+});
+
+describe('picking the next run', () => {
+  const queued = (runId: string, change: Partial<QueuedRun> = {}): QueuedRun => ({
+    runId,
+    groupId: `group-${runId}`,
+    trigger: 'automatic',
+    queuedAt: minutesAgo(10),
+    occurrences: 1,
+    retryAt: null,
+    group: { state: 'open', ignored: false, episode: 1 },
+    occurrence: base.occurrence,
+    ...change,
+  });
+  const pick = (queue: QueuedRun[], change: Partial<Parameters<typeof pickRun>[0]> = {}) =>
+    pickRun({ now: NOW, enabled: true, limits: DEFAULT_LIMITS, runs: [], queue, ...change });
+
+  it('takes the first of the queue', () => {
+    expect(pick([queued('1'), queued('2', { occurrences: 9 })])).toEqual({ start: '2', drop: [] });
+    expect(pick([])).toEqual({ start: null, drop: [] });
+  });
+
+  it('starts nothing while the switch is off or there is no place', () => {
+    expect(pick([queued('1')], { enabled: false })).toEqual({ start: null, drop: [] });
+    const runs = [run({ startedAt: NOW, endedAt: null })];
+    expect(pick([queued('1')], { runs })).toEqual({ start: null, drop: [] });
+  });
+
+  it('drops those that no longer qualify and goes on with the next one', () => {
+    const resolved = { state: 'resolved', ignored: false, episode: 1 } as const;
+    const queue = [queued('1', { occurrences: 9, group: resolved }), queued('2')];
+    expect(pick(queue)).toEqual({ start: '2', drop: ['1'] });
+  });
+
+  it('starts nothing until the quota resets, not even another run', () => {
+    const queue = [queued('1', { retryAt: minutesAgo(-1) }), queued('2', { trigger: 'manual' })];
+    expect(pick(queue)).toEqual({ start: null, drop: [] });
+    const later = new Date(NOW.getTime() + 60_000);
+    expect(pick(queue, { now: later })).toEqual({ start: '2', drop: [] });
+  });
+
+  it('waits 60 minutes for a quota without a known reset', () => {
+    expect(quotaRetryAt(null, NOW)).toEqual(minutesAgo(-60));
+    expect(quotaRetryAt(minutesAgo(-5), NOW)).toEqual(minutesAgo(-5));
   });
 });
