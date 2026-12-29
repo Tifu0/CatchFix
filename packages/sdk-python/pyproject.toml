@@ -1,0 +1,17 @@
+[project]
+name = "catchfix"
+version = "0.0.0"
+description = "CatchFix SDK for Python"
+requires-python = ">=3.11"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest==9.2.0"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

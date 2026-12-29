@@ -12,8 +12,8 @@ unnoticed.
 | `errorType` | Identifier, dots allowed, 1 to 200 characters |
 | `message` | 0 to 1,000 characters, already masked |
 | `frames` | 0 to 50. **Index 0 is the frame that raised**, whatever the runtime's own order |
-| `frames[].file` | 1 to 300 characters, relative, `/` separators, no `..` |
-| `frames[].function` | 1 to 200 characters, or `null` |
+| `frames[].file` | 1 to 300 characters, relative, `/` separators, no `..`, only the characters listed in 002 |
+| `frames[].function` | 1 to 200 characters from `A-Z a-z 0-9 _ $ . < > #`, or `null` |
 | `frames[].line`, `column` | Integer from 1, or `null` |
 | `frames[].inApp` | Whether the frame is the project's own code |
 | `environment` | `production`, `preview` or `development` |
