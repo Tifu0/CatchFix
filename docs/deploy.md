@@ -9,6 +9,9 @@ of whoever owns it, so there is no shared service to sign up for.
 There are two parts. After the first, CatchFix captures and groups errors. The second adds automatic
 repairs, and you can leave it for later.
 
+> **Licence:** this repository has no licence yet, so publishing the code does not by itself give
+> permission to use it. Ask the owner before you deploy a copy.
+
 ## Before you start
 
 You need:
