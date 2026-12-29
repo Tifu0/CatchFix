@@ -30,8 +30,8 @@ export const WORDS: ReadonlySet<string> = new Set(
   `
 a abort aborted aborterror abs access active add after ajax all allowed already also an and any
 api append are aren argument arguments arithmeticerror array as ascii assertion assertionerror
-assign assigned assignment associated async asyncio asyncpg asyncsession at attempt attempting
-attempted attribute attributeerror attributes await awaited bad base basemodel be because been
+assign assigned assignment associated async asyncio asyncpg asyncsession at attempt attempted
+attempting attribute attributeerror attributes await awaited bad base basemodel be because been
 before between bigint binary bind blob block body boolean both bound boundary broken
 brokenpipeerror buffer build but by byte bytes cache call callable callback called can canceled
 cancelled cancellederror cannot cast catch certificateerror char character characters check
