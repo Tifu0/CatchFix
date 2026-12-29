@@ -1,8 +1,15 @@
-import type { GroupView } from '@catchfix/domain';
+import { DEFAULT_LIMITS, type GroupView } from '@catchfix/domain';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { COMPONENTS, formatDate, formatNumber, STATES, VIEWS } from '../../../../src/labels.ts';
+import {
+  COMPONENTS,
+  describeRun,
+  formatDate,
+  formatNumber,
+  STATES,
+  VIEWS,
+} from '../../../../src/labels.ts';
 import { openPanel } from '../../../../src/panel.ts';
 import { parsePage, parseView } from '../../../../src/panel-input.ts';
 import { ActionForm } from '../../action-form.tsx';
@@ -18,13 +25,16 @@ export default async function ProjectPage({ params, searchParams }: PageProps<'/
   const query = await searchParams;
   const view = parseView(query['view']);
   const page = parsePage(query['page']);
-  const [projects, { groups, total }] = await Promise.all([
+  const [projects, { groups, total }, runs] = await Promise.all([
     store.listProjects(),
     store.listGroups(id, { view, page }),
+    store.findProjectRuns(id, new Date()),
   ]);
   const project = projects.find((candidate) => candidate.id === id);
   if (!project) notFound();
   const addressOf = (to: GroupView, number = 1) => `/projects/${id}?view=${to}&page=${number}`;
+
+  const pending = [...runs.running, ...runs.queued];
 
   return (
     <>
@@ -66,6 +76,30 @@ export default async function ProjectPage({ params, searchParams }: PageProps<'/
           {page * PAGE_SIZE < total && <Link href={addressOf(view, page + 1)}>Más antiguos</Link>}
         </nav>
       )}
+      <section>
+        <h2>Cola de reparaciones</h2>
+        <p>
+          Hoy han empezado {runs.startedToday} de {DEFAULT_LIMITS.dailyRuns}. El día cambia a
+          medianoche UTC.
+        </p>
+        {pending.length === 0 && <p>No hay ninguna reparación pendiente.</p>}
+        <ol className="rows">
+          {pending.map((run, index) => (
+            <li key={run.id}>
+              <Link href={`/groups/${run.groupId}`}>
+                <span className="tally">{index + 1}</span>
+                <span className="what">
+                  <strong>{run.errorType}</strong>
+                  <span>
+                    {describeRun(run)}
+                    {run.trigger === 'manual' && ', pedida a mano'}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </section>
       <section>
         <h2>Repositorio</h2>
         <p>

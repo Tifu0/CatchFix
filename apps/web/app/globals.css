@@ -141,6 +141,18 @@ code {
   overflow-wrap: anywhere;
 }
 
+/* Written by the agent: its line breaks matter, and a long word must not widen the page. */
+.diagnosis {
+  margin: 0.25rem 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.runs {
+  margin: 0 0 1.25rem;
+  padding-left: 1.25rem;
+}
+
 .lead {
   font-size: 1.125rem;
 }

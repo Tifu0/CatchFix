@@ -70,6 +70,20 @@ export async function resolveGroup(_: ActionState, form: FormData): Promise<Acti
   return changed ? {} : CHANGED;
 }
 
+export async function requestRepair(_: ActionState, form: FormData): Promise<ActionState> {
+  const { store } = await openPanel();
+  const queued = await store.requestRun(readText(form, 'group'), new Date());
+  revalidatePath('/', 'layout');
+  return queued ? {} : { error: 'Este error ya no está abierto o no conserva ningún evento.' };
+}
+
+export async function switchAgent(_: ActionState, form: FormData): Promise<ActionState> {
+  const { store } = await openPanel();
+  await store.setAgentEnabled(readText(form, 'enabled') === 'yes');
+  revalidatePath('/', 'layout');
+  return {};
+}
+
 export async function reopenGroup(_: ActionState, form: FormData): Promise<ActionState> {
   const { store } = await openPanel();
   const changed = await store.changeGroup(readText(form, 'group'), (group) => {

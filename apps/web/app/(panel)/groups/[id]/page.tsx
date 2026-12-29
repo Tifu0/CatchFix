@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
   COMPONENTS,
+  describeRun,
   formatDate,
   formatNumber,
   NOTICES,
@@ -12,7 +13,7 @@ import {
 } from '../../../../src/labels.ts';
 import { openPanel } from '../../../../src/panel.ts';
 import { ActionForm } from '../../action-form.tsx';
-import { changeIgnored, reopenGroup, resolveGroup } from '../../actions.ts';
+import { changeIgnored, reopenGroup, requestRepair, resolveGroup } from '../../actions.ts';
 
 export const metadata: Metadata = { title: 'Error' };
 
@@ -23,6 +24,10 @@ export default async function GroupPage({ params }: PageProps<'/groups/[id]'>) {
   const [latest] = group.events;
   const notice = NOTICES[group.basis];
   const isUnresolved = group.state === 'open' || group.state === 'needs_human';
+
+  const queued = group.runs.find((run) => run.startedAt === null);
+  const canRequest =
+    group.state === 'open' && !group.ignored && latest && queued?.trigger !== 'manual';
 
   return (
     <>
@@ -72,6 +77,29 @@ export default async function GroupPage({ params }: PageProps<'/groups/[id]'>) {
         <h2>Traza de la última vez</h2>
         {notice && <p>{notice}</p>}
         {latest ? <Stack frames={latest.frames} /> : <p>Ya no se conserva ningún evento.</p>}
+      </section>
+
+      <section>
+        <h2>Reparaciones</h2>
+        {group.runs.length === 0 && <p>Todavía no se ha intentado ninguna.</p>}
+        {group.runs.length > 0 && (
+          <ul className="runs">
+            {group.runs.map((run) => (
+              <li key={run.id}>
+                {describeRun(run)}
+                {run.trigger === 'manual' && ' (pedida a mano)'}
+                {run.diagnosis && <p className="diagnosis">{run.diagnosis}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
+        {canRequest && (
+          <ActionForm
+            action={requestRepair}
+            values={{ group: group.id }}
+            submit={queued ? 'Adelantar en la cola' : 'Pedir una reparación'}
+          />
+        )}
       </section>
 
       <section>

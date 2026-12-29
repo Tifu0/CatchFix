@@ -2,11 +2,11 @@ import Link from 'next/link';
 import { formatDate, formatNumber } from '../../src/labels.ts';
 import { openPanel } from '../../src/panel.ts';
 import { ActionForm } from './action-form.tsx';
-import { createProject } from './actions.ts';
+import { createProject, switchAgent } from './actions.ts';
 
 export default async function ProjectsPage() {
   const { store } = await openPanel();
-  const projects = await store.listProjects();
+  const [projects, enabled] = await Promise.all([store.listProjects(), store.isAgentEnabled()]);
   return (
     <>
       <h1>Proyectos</h1>
@@ -29,6 +29,23 @@ export default async function ProjectsPage() {
           </li>
         ))}
       </ul>
+      <section>
+        <h2>Reparaciones automáticas</h2>
+        <p>
+          <span className={`state ${enabled ? 'resolved' : ''}`}>
+            {enabled ? 'Encendidas' : 'Apagadas'}
+          </span>
+          {enabled
+            ? 'Al apagarlas no empieza ninguna más. Las que están en marcha terminan.'
+            : 'Los errores esperan en la cola y no se repara ninguno.'}
+        </p>
+        <p>El agente todavía no está conectado, así que de momento no se repara nada.</p>
+        <ActionForm
+          action={switchAgent}
+          values={{ enabled: enabled ? 'no' : 'yes' }}
+          submit={enabled ? 'Apagar' : 'Encender'}
+        />
+      </section>
       <section>
         <h2>Añadir un proyecto</h2>
         <ActionForm action={createProject} submit="Crear proyecto">
