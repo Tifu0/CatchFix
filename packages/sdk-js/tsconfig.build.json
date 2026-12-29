@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "rootDir": "../..", "isolatedDeclarations": false },
+  "include": ["src/browser.ts", "src/server.ts"]
+}

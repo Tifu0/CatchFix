@@ -1,6 +1,9 @@
 # CatchFix SDK for Next.js
 
-Rules: [`specs/011-sdk-js.md`](../../specs/011-sdk-js.md).
+Rules: [`specs/011-sdk-js.md`](https://github.com/Tifu0/CatchFix/blob/main/specs/011-sdk-js.md).
+
+Install the file that `pnpm pack:sdk` leaves in `packages/sdk-js/dist`, committed in the project that
+uses it.
 
 ```ts
 // lib/error-reporter.ts
