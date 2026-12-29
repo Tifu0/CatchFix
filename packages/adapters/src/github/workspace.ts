@@ -11,6 +11,10 @@ const MAX_COMPARED_FILES = 300;
 const SOURCE_BRANCH = 'catchfix/source';
 const EMPTY_BLOB = 'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391';
 const LEFT_OUT = new Set(['.github', '.claude', '.cursor', '.husky', '.mcp.json', '.catchfix']);
+/** The commands of the project. The agent cannot change them: see `isVetoedPath`. */
+const COMMANDS = '.catchfix/verify.json';
+const isCopied = (path: string) =>
+  path === COMMANDS || !path.split('/').some((name) => LEFT_OUT.has(name));
 
 interface TreeEntry {
   readonly path: string;
@@ -51,7 +55,7 @@ export function createWorkspace(github: GitHubClient, mirrorRepository: string):
   /** Copies the blobs that the mirror does not have. */
   const copyCode = async (project: RepositoryApi, tree: string): Promise<string> => {
     const entries = (await listTree(project, tree)).filter(
-      ({ path, type }) => type === 'blob' && !path.split('/').some((name) => LEFT_OUT.has(name)),
+      ({ path, type }) => type === 'blob' && isCopied(path),
     );
     const source = await findBranch(mirror, SOURCE_BRANCH);
     const copied = source ? await listTree(mirror, (await readCommit(mirror, source)).tree) : [];

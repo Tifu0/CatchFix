@@ -30,7 +30,7 @@
 | Agent uses other services of the owner | Sessions run without connectors |
 | Agent sends code or data out | Restricted network; no production secrets in its environment |
 | Prompt injection through an error | Closed schema (001), masking (002), patch checks (006), human review |
-| Agent claims that tests pass | A second session runs them on a commit pinned by CatchFix |
+| Agent claims that tests pass | A second session runs them on a commit pinned by CatchFix, with commands that the agent cannot change (016) |
 | Patch weakens its own checks | Vetoed paths and test-removal checks (006) |
 | Forged browser errors drain the quota | Anonymous browser errors never launch automatically; daily budget (005) |
 | Sensitive data in messages | Vocabulary allowlist, applied at the source and again on the server (002) |
