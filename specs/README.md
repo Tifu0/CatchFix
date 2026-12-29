@@ -18,5 +18,6 @@ A behaviour change starts here, continues with a failing test, and ends in code.
 | [010](010-sdk-python.md) | What the Python SDK reads, and how it protects its host |
 | [011](011-sdk-js.md) | What the Next.js SDK captures, and the route for browser errors |
 | [012](012-source-maps.md) | What is uploaded per build, and how compiled stacks are translated |
+| [013](013-panel-access.md) | Who can open the panel, sessions and settings |
 
 `vectors/` holds JSON cases that every language implementation must pass.

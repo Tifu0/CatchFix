@@ -1,5 +1,5 @@
-import type { ErrorEvent, SourceMapFile, SourceMapUpload } from '@catchfix/contracts';
-import type { Fingerprint } from './fingerprint.ts';
+import type { Component, ErrorEvent, SourceMapFile, SourceMapUpload } from '@catchfix/contracts';
+import type { Fingerprint, FingerprintBasis } from './fingerprint.ts';
 import type { ErrorGroup } from './lifecycle.ts';
 
 export type Admission =
@@ -43,6 +43,49 @@ export interface SourceMapStore {
   findProject(keyHash: string): Promise<string | null>;
   saveSourceMaps(projectId: string, upload: SourceMapUpload, now: Date): Promise<void>;
   findSourceMaps(projectId: string, query: SourceMapQuery): Promise<SourceMaps | null>;
+}
+
+export interface ProjectSummary {
+  readonly id: string;
+  readonly name: string;
+  readonly activeGroups: number;
+  readonly lastSeenAt: string | null;
+}
+
+export interface GroupSummary
+  extends Pick<
+    ErrorGroup,
+    'state' | 'ignored' | 'episode' | 'occurrences' | 'firstSeenAt' | 'lastSeenAt'
+  > {
+  readonly id: string;
+  readonly component: Component;
+  readonly errorType: string;
+  readonly message: string;
+  readonly basis: FingerprintBasis;
+}
+
+export interface GroupDetail extends GroupSummary, Pick<ErrorGroup, 'commits' | 'fixCommit'> {
+  readonly projectId: string;
+  readonly projectName: string;
+  /** Those that keep their content, the newest first. */
+  readonly events: readonly ErrorEvent[];
+}
+
+/** `active` is what is neither resolved nor ignored. */
+export type GroupView = 'active' | 'resolved' | 'ignored';
+
+export interface PanelStore {
+  listProjects(): Promise<ProjectSummary[]>;
+  /** Gives `false` if the identifier is in use. */
+  createProject(project: { id: string; name: string; keyHash: string }): Promise<boolean>;
+  replaceKey(projectId: string, keyHash: string): Promise<boolean>;
+  listGroups(
+    projectId: string,
+    options: { readonly view: GroupView; readonly page: number },
+  ): Promise<{ readonly groups: GroupSummary[]; readonly total: number }>;
+  findGroup(id: string): Promise<GroupDetail | null>;
+  /** The rule runs under the lock of the group, and refuses with `null`. */
+  changeGroup(id: string, rule: (group: ErrorGroup) => ErrorGroup | null): Promise<boolean>;
 }
 
 export interface SourceControl {
