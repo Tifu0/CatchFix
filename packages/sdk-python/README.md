@@ -17,6 +17,8 @@ client = Client(
     api_key=os.environ.get("CATCHFIX_API_KEY"),
     commit=os.environ.get("RENDER_GIT_COMMIT"),
     environment="production",
+    # Only if the host installs the project with `pip install .`: package and source directory.
+    installed_packages={"my_package": "src/my_package"},
 )
 app.add_middleware(CatchFixMiddleware, client=client)
 ```
