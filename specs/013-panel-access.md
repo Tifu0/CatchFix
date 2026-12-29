@@ -39,3 +39,5 @@ cannot forget it.
 
 `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `PANEL_ALLOWED_GITHUB_IDS` (separated by commas)
 and `PANEL_SESSION_SECRET`. Only production has them.
+
+The interface is in Spanish, the language of its only user. Everything else stays in English.
