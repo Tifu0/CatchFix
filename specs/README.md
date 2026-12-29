@@ -13,5 +13,6 @@ A behaviour change starts here, continues with a failing test, and ends in code.
 | [005](005-dispatch-policy.md) | When the agent is launched, and in what order |
 | [006](006-patch-and-merge-policy.md) | Patch checks, impact, evidence and merging |
 | [007](007-agent-chain.md) | Providers, fallback and waiting for quota |
+| [008](008-storage.md) | What any store must guarantee, retention and API keys |
 
 `vectors/` holds JSON cases that every language implementation must pass.
