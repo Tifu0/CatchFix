@@ -9,6 +9,8 @@ Once repairs are turned on, nobody has to start anything: the first occurrence o
 **Status:** version 1 is complete and in use. It covers Next.js applications (server and browser) and
 Python ASGI applications such as FastAPI. It never merges a pull request.
 
+**Use it with your own projects:** follow the [deployment guide](docs/deploy.md).
+
 ## From an error to a pull request
 
 ```mermaid
@@ -108,6 +110,7 @@ The [threat model](specs/threat-model.md) has every control and accepted risk, a
 | `packages/sdk-python`| Reports errors of ASGI applications, such as FastAPI    |
 | `packages/sdk-js`    | Reports errors of a Next.js server and of browsers      |
 | `apps/web`           | Next.js application: ingest API, webhook, private panel |
+| `docs/`              | The guide to deploy your own copy                       |
 | `tests/`             | Checks that span packages, such as the dependency rule  |
 
 ## Develop
