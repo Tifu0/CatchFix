@@ -65,7 +65,7 @@ def error_types(failure):
     return {*causes, failure.get("type"), found and found.group(1)} - {None}
 
 
-def read_report(path, suite):
+def read_report(path, suite, root):
     failed, types, count = [], set(), 0
     seen = collections.Counter()
     for case in ElementTree.parse(path).iter("testcase"):
@@ -75,7 +75,8 @@ def read_report(path, suite):
         failures = case.findall("failure") + case.findall("error")
         if not failures:
             continue
-        place = case.get("file") or case.get("classname") or ""
+        # Some reports give full paths, and the two commits are in different folders.
+        place = (case.get("file") or case.get("classname") or "").replace(root + os.sep, "")
         name = f"{suite}: {place} > {case.get('name')}"[: MAX_NAME - 10]
         seen[name] += 1
         failed.append(name if seen[name] == 1 else f"{name} #{seen[name]}")
@@ -99,7 +100,7 @@ def run_suite(suite, root, files, log):
         code = shell(command, os.path.join(root, directory), log)
         if "{report}" not in suite["command"]:
             return Outcome([] if code == 0 else [name], set(), 1)
-        failed, types, count = read_report(report, name)
+        failed, types, count = read_report(report, name, root)
     if code not in (0, 1) or count == 0 or (code == 1) != bool(failed):
         raise Unsettled(f"{name} did not finish")
     return Outcome(failed, types, count)
