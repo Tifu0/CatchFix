@@ -1,0 +1,42 @@
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { checkPackage, findViolations, type LayerRule } from './import-rules.ts';
+
+const DOMAIN: LayerRule = { allowedImports: ['@catchfix/contracts', 'node:crypto'] };
+const CONTRACTS: LayerRule = { allowedImports: ['zod'] };
+
+const sourceOf = (name: string) =>
+  fileURLToPath(new URL(`../packages/${name}/src`, import.meta.url));
+
+describe('dependency rule', () => {
+  it.each([
+    [`import { Pool } from 'pg';`, 'import pg'],
+    [`import { x } from '@catchfix/adapters';`, 'import @catchfix/adapters'],
+    [`export * from '../../adapters/src/index.ts';`, 'import ../../adapters/src/index.ts'],
+    [`import 'node:fs';`, 'import node:fs'],
+    [`const m = await import('node:https');`, 'import node:https'],
+    [`const key = process.env.KEY;`, 'ambient process'],
+    [`await fetch(url);`, 'ambient network'],
+    [`const now = Date.now();`, 'ambient clock'],
+    [`const now = new Date();`, 'ambient clock'],
+    [`const id = Math.random();`, 'ambient randomness'],
+  ])('flags %s', (source, violation) => {
+    expect(findViolations(source, DOMAIN)).toEqual([violation]);
+  });
+
+  it('accepts pure code', () => {
+    const source = `import { createHash } from 'node:crypto';
+      import type { ErrorEvent } from '@catchfix/contracts';
+      import { mask } from './mask.ts';
+      const day = new Date(event.occurredAt);`;
+    expect(findViolations(source, DOMAIN)).toEqual([]);
+  });
+
+  it('domain stays free of adapters, apps, network, environment and clock', () => {
+    expect(checkPackage(sourceOf('domain'), DOMAIN)).toEqual([]);
+  });
+
+  it('contracts depend on the schema library only', () => {
+    expect(checkPackage(sourceOf('contracts'), CONTRACTS)).toEqual([]);
+  });
+});
