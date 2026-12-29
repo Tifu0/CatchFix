@@ -346,3 +346,127 @@ describe('attempts', () => {
     expect(await store.startAttempt(run, 'claude', NOW)).toBe(false);
   });
 });
+
+describe('sessions of a run', () => {
+  const stage = { stage: 'repair', key: 'k1', baseCommit: '1'.repeat(40) } as const;
+  const verify = {
+    ...stage,
+    stage: 'verify',
+    key: 'k2',
+    patchCommit: '2'.repeat(40),
+    pinnedCommit: '3'.repeat(40),
+    diagnosis: 'Because.',
+  } as const;
+  const begin = async (name = 'v1:a') => {
+    await store.setRepository('shop', 'Acme/Shop');
+    const group = await record(name);
+    const run = await startId();
+    await store.startAttempt(run, 'claude', NOW);
+    expect(await store.enterStage(run, null, stage)).toBe(true);
+    return { group, run };
+  };
+
+  it('are found by their key, only while it is the current one', async () => {
+    const { run } = await begin();
+    expect(await store.findWork('k1')).toEqual({
+      runId: run,
+      projectId: 'shop',
+      repository: 'Acme/Shop',
+      event: expect.objectContaining({ commit: 'a'.repeat(40) }),
+      pass: 1,
+      providerId: 'claude',
+      stage: 'repair',
+      baseCommit: '1'.repeat(40),
+      patchCommit: null,
+      pinnedCommit: null,
+      diagnosis: null,
+    });
+    expect(await store.enterStage(run, 'k1', verify)).toBe(true);
+    expect(await store.findWork('k1')).toBeNull();
+    expect(await store.findWork('k2')).toMatchObject({ stage: 'verify', diagnosis: 'Because.' });
+    await finish(run, 'failed');
+    expect(await store.findWork('k2')).toBeNull();
+  });
+
+  it('move on once, however many calls arrive', async () => {
+    const { run } = await begin();
+    const moves = await Promise.all(
+      ['a', 'b', 'c'].map((key) => store.enterStage(run, 'k1', { ...verify, key })),
+    );
+    expect(moves.filter(Boolean)).toHaveLength(1);
+  });
+
+  it('are forgotten when the run goes back to the queue', async () => {
+    const { run } = await begin();
+    await store.requeueRun(run, later(5));
+    expect(await store.findWork('k1')).toBeNull();
+    expect(await start(later(6))).toMatchObject({ id: run, pass: 2 });
+    expect(await store.enterStage(run, null, { ...stage, key: 'k9' })).toBe(true);
+  });
+
+  it('keep the address of the last one for the panel', async () => {
+    const { group, run } = await begin();
+    await store.saveSessionUrl(run, 'https://claude.ai/code/session_1');
+    const [stored] = (await store.findGroup(group))?.runs ?? [];
+    expect(stored?.sessionUrl).toBe('https://claude.ai/code/session_1');
+  });
+
+  describe('pull request', () => {
+    const propose = async () => {
+      const { group, run } = await begin();
+      await store.finishRun(run, { outcome: 'proposed', diagnosis: null, pullRequest: 12 }, NOW);
+      expect((await store.findGroup(group))?.runs).toMatchObject([{ pullRequest: 12 }]);
+      return group;
+    };
+
+    it('merged, resolves the group with the merge commit', async () => {
+      const group = await propose();
+      expect(await store.closePullRequest('acme/shop', 12, FIX)).toBe('shop');
+      expect(await store.findGroup(group)).toMatchObject({ state: 'resolved', fixCommit: FIX });
+      expect(await store.closePullRequest('acme/shop', 12, FIX)).toBeNull();
+    });
+
+    it('closed without merging, needs a person', async () => {
+      const group = await propose();
+      expect(await store.closePullRequest('acme/shop', 12, null)).toBe('shop');
+      expect(await stateOf(group)).toBe('needs_human');
+    });
+
+    it('of someone else, changes nothing', async () => {
+      const group = await propose();
+      expect(await store.closePullRequest('acme/shop', 13, FIX)).toBeNull();
+      expect(await store.closePullRequest('acme/blog', 12, FIX)).toBeNull();
+      expect(await stateOf(group)).toBe('proposed');
+    });
+  });
+
+  describe('alerts', () => {
+    it('are given once for each run without a pull request, expired ones included', async () => {
+      const { run } = await begin();
+      expect(await store.claimAlert('shop', NOW)).toBeNull();
+      await start(later(60));
+      const claims = await Promise.all([1, 2, 3].map(() => store.claimAlert('shop', later(60))));
+      expect(claims.filter(Boolean)).toEqual([
+        {
+          runId: run,
+          repository: 'Acme/Shop',
+          errorType: expect.any(String),
+          outcome: 'expired',
+          diagnosis: null,
+        },
+      ]);
+      await store.releaseAlert(run);
+      expect(await store.claimAlert('shop', later(61))).toMatchObject({ runId: run });
+    });
+
+    it('are not needed for a pull request, nor possible without a repository', async () => {
+      const { run } = await begin();
+      await store.finishRun(run, { outcome: 'proposed', diagnosis: null, pullRequest: 1 }, NOW);
+      expect(await store.claimAlert('shop', NOW)).toBeNull();
+      const other = await begin('v1:b');
+      await finish(other.run, 'failed');
+      await store.setRepository('shop', null);
+      expect(await store.claimAlert('shop', NOW)).toBeNull();
+    });
+  });
+});

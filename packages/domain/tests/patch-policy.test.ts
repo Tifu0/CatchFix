@@ -12,6 +12,7 @@ const file = (path: string, change: Partial<FileChange> = {}): FileChange => ({
   previousPath: null,
   status: 'modified',
   kind: 'file',
+  readable: true,
   addedLines: ['x = 1'],
   removedLines: ['x = 0'],
   ...change,
@@ -42,6 +43,11 @@ describe('rejection', () => {
     });
   });
 
+  it('rejects a file whose content cannot be read', () => {
+    const image = file('backend/app/logo.png', { readable: false });
+    expect(reasons(image, newTest)).toEqual(['unreadable_file']);
+  });
+
   it('rejects an empty patch', () => {
     expect(review()).toMatchObject({ verdict: 'rejected', reasons: ['empty_patch'] });
   });
@@ -50,6 +56,7 @@ describe('rejection', () => {
     '.github/workflows/ci.yml',
     '.GitHub/workflows/ci.yml',
     'frontend/.claude/settings.json',
+    '.catchfix/run.json',
     '.cursor/rules',
     '.husky/pre-commit',
     '.gitattributes',

@@ -8,7 +8,7 @@ export default defineConfig({
           name: 'unit',
           include: [
             'packages/{contracts,domain,sdk-js}/tests/**/*.test.ts',
-            'packages/adapters/tests/github/**/*.test.ts',
+            'packages/adapters/tests/{claude,github}/**/*.test.ts',
             'apps/*/tests/**/*.test.ts',
             'tests/**/*.test.ts',
           ],
