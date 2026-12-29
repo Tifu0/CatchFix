@@ -11,7 +11,8 @@ Any of these leaves the group in `needs_human`, with the diagnosis and no pull r
 | `empty_patch` | No files changed |
 | `unsafe_path` | Absolute path, `..`, backslash, empty segment, invisible character, or a segment ending in a dot or space |
 | `special_file` | Symbolic link or submodule |
-| `vetoed_path` | `.github/`, `.claude/`, `.cursor/`, `.husky/`, `.git*` files, `.mcp.json`, `CLAUDE.md`, `CLAUDE.local.md` or `AGENTS.md`, at any depth |
+| `unreadable_file` | Its content cannot be inspected: binary, too large, or only its mode changed |
+| `vetoed_path` | `.github/`, `.claude/`, `.catchfix/`, `.cursor/`, `.husky/`, `.git*` files, `.mcp.json`, `CLAUDE.md`, `CLAUDE.local.md` or `AGENTS.md`, at any depth |
 | `tests_removed` | A test file is deleted, or a test declaration disappears |
 | `tests_skipped` | A test file gains a skip, only, todo, fixme or expected-failure mark |
 | `no_new_test` | No test declaration is added |
