@@ -2,6 +2,7 @@ export * from './agent-chain.ts';
 export * from './api-key.ts';
 export * from './dispatch.ts';
 export * from './fingerprint.ts';
+export * from './ingest.ts';
 export * from './lifecycle.ts';
 export * from './merge.ts';
 export * from './patch/evidence.ts';

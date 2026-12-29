@@ -25,3 +25,11 @@ export interface EventStore {
   /** Gives `null` if the event ID was already recorded under another fingerprint. */
   record(record: EventRecord, rule: GroupRule): Promise<ErrorGroup | null>;
 }
+
+export interface SourceControl {
+  /** Whether `ancestor` is part of the history of `descendant`. */
+  containsCommit(
+    projectId: string,
+    commits: { readonly ancestor: string; readonly descendant: string },
+  ): Promise<'yes' | 'no' | 'unknown'>;
+}
