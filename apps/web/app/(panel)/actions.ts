@@ -1,0 +1,69 @@
+'use server';
+
+import { randomBytes } from 'node:crypto';
+import { formatApiKey, hashApiKey, setIgnored, transition } from '@catchfix/domain';
+import { revalidatePath } from 'next/cache';
+import { openPanel } from '../../src/panel.ts';
+import { toProjectId } from '../../src/panel-input.ts';
+
+export interface ActionState {
+  readonly error?: string;
+  /** Shown once. Only its hash is stored. */
+  readonly key?: string;
+}
+
+const CHANGED = { error: 'El grupo ha cambiado mientras tanto. Recarga la página.' };
+
+const readText = (form: FormData, name: string) => String(form.get(name) ?? '').trim();
+
+export async function createProject(_: ActionState, form: FormData): Promise<ActionState> {
+  const { store } = await openPanel();
+  const name = readText(form, 'name').slice(0, 100);
+  const id = toProjectId(name);
+  if (id === null) return { error: 'El nombre necesita al menos una letra o un número.' };
+  const key = formatApiKey(randomBytes(32));
+  const created = await store.createProject({ id, name, keyHash: hashApiKey(key) });
+  if (!created) return { error: 'Ya hay un proyecto con ese nombre.' };
+  revalidatePath('/');
+  return { key };
+}
+
+export async function replaceKey(_: ActionState, form: FormData): Promise<ActionState> {
+  const { store } = await openPanel();
+  const key = formatApiKey(randomBytes(32));
+  const replaced = await store.replaceKey(readText(form, 'project'), hashApiKey(key));
+  return replaced ? { key } : { error: 'Ese proyecto ya no existe.' };
+}
+
+export async function changeIgnored(_: ActionState, form: FormData): Promise<ActionState> {
+  const { store } = await openPanel();
+  const id = readText(form, 'group');
+  const ignored = readText(form, 'ignored') === 'yes';
+  const changed = await store.changeGroup(id, (group) => setIgnored(group, ignored));
+  revalidatePath('/', 'layout');
+  return changed ? {} : CHANGED;
+}
+
+export async function resolveGroup(_: ActionState, form: FormData): Promise<ActionState> {
+  const { store } = await openPanel();
+  const commit = readText(form, 'commit').toLowerCase();
+  if (!/^[0-9a-f]{40}$/.test(commit)) {
+    return { error: 'Pega el SHA completo del commit, con sus 40 caracteres.' };
+  }
+  const changed = await store.changeGroup(readText(form, 'group'), (group) => {
+    const result = transition(group, { type: 'resolved_manually', commit });
+    return result.ok ? result.group : null;
+  });
+  revalidatePath('/', 'layout');
+  return changed ? {} : CHANGED;
+}
+
+export async function reopenGroup(_: ActionState, form: FormData): Promise<ActionState> {
+  const { store } = await openPanel();
+  const changed = await store.changeGroup(readText(form, 'group'), (group) => {
+    const result = transition(group, { type: 'retry_requested' });
+    return result.ok ? result.group : null;
+  });
+  revalidatePath('/', 'layout');
+  return changed ? {} : CHANGED;
+}

@@ -19,7 +19,9 @@ describe('access to the panel', () => {
     const actions = files.filter((file) => read(file).startsWith("'use server'"));
     expect(actions).toHaveLength(1);
     for (const file of actions) {
-      for (const body of read(file).split(/^export async function /m).slice(1)) {
+      for (const body of read(file)
+        .split(/^export async function /m)
+        .slice(1)) {
         expect(body).toMatch(/^[^{]*\{\n {2}const \{[^}]*\} = await openPanel\(\);/);
       }
     }

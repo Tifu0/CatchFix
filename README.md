@@ -17,7 +17,7 @@ progress.
 | `packages/adapters`  | PostgreSQL storage and its migrations                   |
 | `packages/sdk-python`| Reports errors of ASGI applications, such as FastAPI    |
 | `packages/sdk-js`    | Reports errors of a Next.js server and of browsers      |
-| `apps/web`           | Next.js application. For now, only the ingest API       |
+| `apps/web`           | Next.js application: ingest API and private panel       |
 | `tests/`             | Checks that span packages, such as the dependency rule  |
 
 ## Develop
