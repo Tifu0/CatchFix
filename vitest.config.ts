@@ -8,6 +8,7 @@ export default defineConfig({
           name: 'unit',
           include: [
             'packages/{contracts,domain,sdk-js}/tests/**/*.test.ts',
+            'packages/adapters/tests/github/**/*.test.ts',
             'apps/*/tests/**/*.test.ts',
             'tests/**/*.test.ts',
           ],
@@ -15,7 +16,7 @@ export default defineConfig({
       },
       {
         // Needs PostgreSQL. See TEST_DATABASE_URL in packages/adapters/tests/database.ts.
-        test: { name: 'postgres', include: ['packages/adapters/tests/**/*.test.ts'] },
+        test: { name: 'postgres', include: ['packages/adapters/tests/*.test.ts'] },
       },
     ],
   },

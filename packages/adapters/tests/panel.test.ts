@@ -58,9 +58,28 @@ describe('projects', () => {
     await record('v1:b', 5);
     await store.changeGroup(await idOf(), (group) => setIgnored(group, true));
     expect(await store.listProjects()).toEqual([
-      { id: 'blog', name: 'Blog', activeGroups: 0, lastSeenAt: null },
-      { id: 'shop', name: 'Shop', activeGroups: 1, lastSeenAt: at(5).toISOString() },
+      { id: 'blog', name: 'Blog', repository: null, activeGroups: 0, lastSeenAt: null },
+      {
+        id: 'shop',
+        name: 'Shop',
+        repository: null,
+        activeGroups: 1,
+        lastSeenAt: at(5).toISOString(),
+      },
     ]);
+  });
+
+  it('keeps the repository of a project', async () => {
+    expect(await store.findRepository('shop')).toBeNull();
+    expect(await store.setRepository('shop', 'acme/shop')).toBe(true);
+    expect(await store.findRepository('shop')).toBe('acme/shop');
+    expect((await store.listProjects()).map((project) => project.repository)).toEqual([
+      null,
+      'acme/shop',
+    ]);
+    expect(await store.setRepository('shop', null)).toBe(true);
+    expect(await store.findRepository('shop')).toBeNull();
+    expect(await store.setRepository('other', 'acme/other')).toBe(false);
   });
 
   it('refuses an identifier in use', async () => {
