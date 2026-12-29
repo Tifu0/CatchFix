@@ -11,3 +11,5 @@ __pycache__/
 .env.*
 !.env.example
 *.map
+next-env.d.ts
+*.tsbuildinfo

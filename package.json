@@ -9,10 +9,11 @@
   "scripts": {
     "lint": "biome check .",
     "format": "biome check --write .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p apps/web",
     "test": "vitest run",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
-    "sync-vocabulary": "node scripts/sync-vocabulary.mjs && biome check --write packages/domain/src/sanitization/vocabulary.ts"
+    "sync-vocabulary": "node scripts/sync-vocabulary.mjs && biome check --write packages/domain/src/sanitization/vocabulary.ts",
+    "build": "pnpm --filter @catchfix/web build"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
