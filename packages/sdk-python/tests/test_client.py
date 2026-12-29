@@ -116,6 +116,34 @@ class TestEvent:
         assert event["frames"][0]["file"] == "site-packages/lib.py"
         assert event["frames"][0]["inApp"] is False
 
+    @pytest.mark.parametrize(
+        ("installed", "expected", "own"),
+        [
+            ("shop/core/cart.py", "src/shop/core/cart.py", True),
+            ("shop.py", "site-packages/shop.py", False),
+            ("shopping/cart.py", "site-packages/shopping/cart.py", False),
+            ("vendor/shop/cart.py", "site-packages/vendor/shop/cart.py", False),
+        ],
+    )
+    def test_gives_an_installed_package_of_the_project_its_source_path(
+        self, tmp_path, installed, expected, own
+    ):
+        # The virtual environment can be inside the project or outside of it.
+        for root in (tmp_path, tmp_path / "project"):
+            path = tmp_path / ".venv/lib/python3.12/site-packages" / installed
+            scope = {}
+            exec(compile("def run():\n    raise ValueError\n", str(path), "exec"), scope)
+            recorder = Recorder()
+            client = Client(
+                **{**SETTINGS, "project_root": str(root)},
+                installed_packages={"shop": "src/shop"},
+                transport=recorder,
+            )
+            client.capture_exception(caught(scope["run"]))
+            [event] = recorder.wait(1)
+            assert event["frames"][0]["file"] == expected
+            assert event["frames"][0]["inApp"] is own
+
     def test_does_not_treat_generated_code_as_own_code(self):
         scope = {}
         exec(compile("def run():\n    raise ValueError\n", "<string>", "exec"), scope)
@@ -295,6 +323,10 @@ class TestConfiguration:
         client.capture_exception(caught(fail))
         client.flush(0.1)
         assert recorder.events == []
+
+    def test_works_where_there_is_no_fork(self, monkeypatch):
+        monkeypatch.delattr("os.register_at_fork")
+        assert Client(**SETTINGS).enabled
 
     def test_allows_plain_http_to_the_local_machine(self):
         assert Client(**{**SETTINGS, "endpoint": "http://localhost:3000"}).enabled
