@@ -47,7 +47,12 @@ From a session that did not write the patch, on the commit that CatchFix pinned:
 | `not_reproduced` | The new test fails without the fix |
 | `different_error` | It fails with the error type of the group, by last segment |
 | `fix_failed` | The new test passes with the fix |
-| `suite_failed` | The whole suite passes with the fix |
+| `suite_failed` | No test of the suite fails with the patch that passed without it |
+
+The mirror is not the whole project (016), so some tests fail there with or without the patch. Asking
+for a clean suite would refuse every patch. Those known failures do not refuse it, but the pull
+request lists them: a part that cannot run proves nothing, and the person who merges must know. A
+future policy that merges alone must not accept them.
 
 ## 4. Merge
 

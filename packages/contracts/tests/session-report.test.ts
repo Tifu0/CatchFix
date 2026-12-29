@@ -44,15 +44,19 @@ describe('result of a verification', () => {
   const result = {
     withoutFix: { passed: false, errorType: 'OverflowError' },
     withFix: { passed: true },
-    suite: { passed: true },
+    suite: { failed: ['tests/test_ci.py'], failedWithoutPatch: ['tests/test_ci.py'] },
   };
 
   it('reads the three runs', () => {
     expect(parseVerificationResult(JSON.stringify(result))).toEqual(result);
   });
 
-  it('does not take text for a boolean', () => {
-    const text = JSON.stringify({ ...result, suite: { passed: 'true' } });
-    expect(parseVerificationResult(text)).toBeNull();
+  it.each([
+    { withFix: { passed: 'true' } },
+    { suite: { passed: true } },
+    { suite: { failed: Array(501).fill('a'), failedWithoutPatch: [] } },
+    { suite: { failed: ['a'.repeat(501)], failedWithoutPatch: [] } },
+  ])('gives nothing when a part is not as expected', (change) => {
+    expect(parseVerificationResult(JSON.stringify({ ...result, ...change }))).toBeNull();
   });
 });

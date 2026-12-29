@@ -74,12 +74,15 @@ CatchFix creates one commit with the reviewed patch and pins it. The second sess
 without the fix, then with it, and then the whole suite. It lists which files are tests, so the
 session does not decide it.
 
+What fails in the suite is run again in the commit before the patch. The session reports both lists
+and CatchFix compares them, so the session does not judge which failures matter.
+
 ## Pull request
 
 - Only the reviewed files are copied, on top of the failing commit, to `fix/catchfix-<run>`. If the
   default branch has moved on, GitHub shows the conflict.
 - It is opened after the evidence passes, never before. CatchFix never merges it.
-- The body shows the impact and its reasons. The text of the agent goes in a code block, so that it
+- The body shows the impact and its reasons, and the tests that already failed without the patch. The text of the agent goes in a code block, so that it
   cannot mention people, close issues or load images.
 - Merging or closing it moves the group (004), with the merge commit as the fix.
 

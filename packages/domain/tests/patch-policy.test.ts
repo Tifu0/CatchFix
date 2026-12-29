@@ -223,7 +223,7 @@ describe('evidence', () => {
     commit,
     withoutFix: { passed: false, errorType: 'app.errors.PriceError' },
     withFix: { passed: true },
-    suite: { passed: true },
+    suite: { failed: [], failedWithoutPatch: [] },
   };
   const check = (change: Partial<Evidence>) =>
     checkEvidence({ ...good, ...change }, { commit, errorType: 'PriceError' });
@@ -232,13 +232,18 @@ describe('evidence', () => {
     expect(check({})).toEqual([]);
   });
 
+  it('accepts failures of the suite that were there without the patch', () => {
+    const suite = { failed: ['a'], failedWithoutPatch: ['a', 'b'] };
+    expect(check({ suite })).toEqual([]);
+  });
+
   it.each<[string, Partial<Evidence>]>([
     ['wrong_commit', { commit: 'b'.repeat(40) }],
     ['not_reproduced', { withoutFix: { passed: true, errorType: null } }],
     ['different_error', { withoutFix: { passed: false, errorType: 'ImportError' } }],
     ['different_error', { withoutFix: { passed: false, errorType: null } }],
     ['fix_failed', { withFix: { passed: false } }],
-    ['suite_failed', { suite: { passed: false } }],
+    ['suite_failed', { suite: { failed: ['a', 'b'], failedWithoutPatch: ['a'] } }],
   ])('reports %s', (reason, change) => {
     expect(check(change)).toEqual([reason]);
   });

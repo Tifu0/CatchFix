@@ -205,6 +205,7 @@ describe('delivery', () => {
       errorType: 'OverflowError',
       diagnosis: 'Closes #1 @someone\n```\n<img src=x>',
       review: { impact: 'high', reasons: ['unclassified_path'] },
+      knownFailures: ['tests/test_ci.py @someone'],
     });
     expect(number).toBe(12);
     const branch = 'refs/heads/fix/catchfix-7';
@@ -217,7 +218,9 @@ describe('delivery', () => {
     const body = github.calls.find(({ path }) => path.endsWith('/pulls'))?.body;
     expect(body).toMatchObject({ head: 'fix/catchfix-7', base: 'main' });
     // The fence is longer than any in the text, so the text cannot leave it.
-    expect((body as { body: string }).body).toContain('````text\nCloses #1 @someone\n```\n<img');
+    const text = (body as { body: string }).body;
+    expect(text).toContain('````text\nCloses #1 @someone\n```\n<img');
+    expect(text).toContain('```text\ntests/test_ci.py @someone\n```');
   });
 
   it('assigns the alert to the owner of the repository', async () => {

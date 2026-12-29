@@ -64,7 +64,7 @@ const verified = (change: object = {}): SessionReport => ({
   result: JSON.stringify({
     withoutFix: { passed: false, errorType: 'OverflowError' },
     withFix: { passed: true },
-    suite: { passed: true },
+    suite: { failed: [], failedWithoutPatch: [] },
     ...change,
   }),
   commit: PINNED,
@@ -341,6 +341,14 @@ describe('result of the verification', () => {
     expect(ended).toEqual({ outcome: 'proposed', diagnosis: 'Because.', pullRequest: 12 });
   });
 
+  it('tells the pull request which tests already failed', async () => {
+    const openPullRequest = vi.fn(async () => 12);
+    deps = { ...deps, delivery: { ...deps.delivery, openPullRequest } };
+    report = verified({ suite: { failed: ['a'], failedWithoutPatch: ['a'] } });
+    await receive('k2');
+    expect(openPullRequest).toHaveBeenCalledWith(expect.objectContaining({ knownFailures: ['a'] }));
+  });
+
   it('opens one pull request when the result arrives twice', async () => {
     report = verified();
     await Promise.all([receive('k2', 'k3'), receive('k2', 'k4')]);
@@ -348,7 +356,7 @@ describe('result of the verification', () => {
   });
 
   it.each([
-    [{ suite: { passed: false } }, 'rejected', 'suite_failed'],
+    [{ suite: { failed: ['a'], failedWithoutPatch: [] } }, 'rejected', 'suite_failed'],
     [{ withoutFix: { passed: true, errorType: null } }, 'not_reproduced', 'not_reproduced'],
     [{ withoutFix: { passed: false, errorType: 'KeyError' } }, 'rejected', 'different_error'],
   ])('opens nothing with the evidence %o', async (change, outcome, reason) => {
