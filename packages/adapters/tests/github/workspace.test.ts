@@ -262,6 +262,8 @@ describe('session files', () => {
       { hooks: [{ type: 'command', command: 'exit 2' }] },
     ]);
     expect(settings.permissions.deny).toContain('mcp__claude-code-remote');
+    // Seen in a real session: it lets the agent propose a session with other repositories.
+    expect(settings.permissions.deny).toContain('mcp__ccd_session');
   });
 
   it('send a session back once when it leaves no result', () => {
