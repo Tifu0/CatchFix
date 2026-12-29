@@ -3,7 +3,9 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { checkPackage, findViolations, type LayerRule } from './import-rules.ts';
 
-const DOMAIN: LayerRule = { allowedImports: ['@catchfix/contracts', 'node:crypto'] };
+const DOMAIN: LayerRule = {
+  allowedImports: ['@catchfix/contracts', '@jridgewell/sourcemap-codec', 'node:crypto'],
+};
 const CONTRACTS: LayerRule = { allowedImports: ['zod'] };
 
 const sourceOf = (name: string) =>

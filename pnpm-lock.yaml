@@ -85,6 +85,9 @@ importers:
       '@catchfix/contracts':
         specifier: workspace:*
         version: link:../contracts
+      '@jridgewell/sourcemap-codec':
+        specifier: ^1.6.0
+        version: 1.6.0
 
   packages/sdk-js:
     dependencies:

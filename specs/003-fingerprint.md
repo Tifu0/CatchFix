@@ -12,7 +12,7 @@ Always: algorithm version, project, component and error type. Then, by **basis**
 | `app` | Some frame is the project's own code | File and function of its first 3 own frames |
 | `library` | There are frames, none of them own | File and function of the first 3, and the message |
 | `message` | No frames | The masked message |
-| `untranslated` | Browser stack without a source map | The masked message, never the frames |
+| `untranslated` | Compiled stack without a source map (012) | The masked message, never the frames |
 
 - Consecutive identical frames count once, so recursion depth does not split a group.
 - Line, column, commit, date, environment and repeat count never take part: they change without the
@@ -25,7 +25,7 @@ hides the others. With all, each caller of a broken function starts its own repa
 
 ## Translated stacks
 
-A browser stack counts as translated when at least one own frame was resolved by a source map.
+A compiled stack counts as translated when at least one own frame was resolved by a source map.
 Frames that could not be resolved are then marked `inApp: false`. The result carries the basis, and
 005 uses it.
 
