@@ -48,6 +48,7 @@ const SETTINGS = {
   permissions: {
     deny: [
       'mcp__claude-code-remote',
+      'mcp__ccd_session',
       'mcp__claude-artifacts',
       'mcp__Claude_Docs',
       'Agent',
