@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "eventId": "0b9f6a52-3c1e-4d7a-9a51-2f6d1c0e8b47",
+  "component": "backend",
+  "errorType": "shop.errors.PriceError",
+  "message": "invalid value <number>",
+  "frames": [
+    { "file": "app/prices.py", "function": "parse", "line": 10, "column": null, "inApp": true }
+  ],
+  "environment": "production",
+  "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "occurredAt": "2026-01-02T03:04:05.678Z",
+  "repeatCount": 1,
+  "authenticated": false
+}

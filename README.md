@@ -14,6 +14,9 @@ progress.
 | `specs/`             | Contracts and invariants, written before tests and code |
 | `packages/contracts` | Schemas and the types inferred from them                |
 | `packages/domain`    | Pure rules, with no I/O, clock or environment access    |
+| `packages/adapters`  | PostgreSQL storage and its migrations                   |
+| `packages/sdk-python`| Reports errors of ASGI applications, such as FastAPI    |
+| `apps/web`           | Next.js application. For now, only the ingest API       |
 | `tests/`             | Checks that span packages, such as the dependency rule  |
 
 ## Develop
