@@ -14,6 +14,7 @@
     "check": "pnpm lint && pnpm typecheck && pnpm test",
     "sync-vocabulary": "node scripts/sync-vocabulary.mjs && biome check --write packages/domain/src/sanitization/vocabulary.ts",
     "build": "pnpm --filter @catchfix/web build",
+    "pack:sdk": "node --experimental-strip-types packages/sdk-js/build.ts && cd packages/sdk-js/dist && pnpm pack",
     "test:db": "vitest run --project postgres"
   },
   "devDependencies": {
