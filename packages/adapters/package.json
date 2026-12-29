@@ -1,0 +1,17 @@
+{
+  "name": "@catchfix/adapters",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./postgres": "./src/postgres/index.ts",
+    "./postgres/migrate": "./src/postgres/migrate.ts"
+  },
+  "dependencies": {
+    "@catchfix/contracts": "workspace:*",
+    "@catchfix/domain": "workspace:*",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1"
+  }
+}

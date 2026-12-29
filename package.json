@@ -10,10 +10,11 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "typecheck": "tsc --noEmit && tsc --noEmit -p apps/web",
-    "test": "vitest run",
+    "test": "vitest run --project unit",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
     "sync-vocabulary": "node scripts/sync-vocabulary.mjs && biome check --write packages/domain/src/sanitization/vocabulary.ts",
-    "build": "pnpm --filter @catchfix/web build"
+    "build": "pnpm --filter @catchfix/web build",
+    "test:db": "vitest run --project postgres"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
