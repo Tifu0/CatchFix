@@ -182,6 +182,7 @@ async function handleVerification(
       errorType: event.errorType,
       diagnosis,
       review,
+      knownFailures: result.suite.failed,
     });
   } catch {
     // The branches stay, because the patch passed every check and is worth recovering.
