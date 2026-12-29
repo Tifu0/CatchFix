@@ -152,7 +152,9 @@ def check(base, log):
         if not now.failed:
             continue
         before = run_suite(suite, base, None, log)
-        if set(now.failed) - set(before.failed):
+        added = set(now.failed) - set(before.failed)
+        if added:
+            log.write(f"Only with the patch: {sorted(added)}\n")
             raise Unsettled("the patch adds failures")
         if now.count < before.count:
             raise Unsettled("fewer tests ran with the patch")
