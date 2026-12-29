@@ -19,6 +19,36 @@ interface GroupRow {
   commits: string[];
 }
 
+/** An ID can come from the address of a page. PostgreSQL would fail with a number over 64 bits. */
+export const isRowId = (id: string) => /^[1-9][0-9]{0,17}$/.test(id);
+
+export async function lockGroupById(
+  client: PoolClient,
+  id: string,
+): Promise<{ id: string; projectId: string; group: ErrorGroup } | null> {
+  const { rows } = await client.query<{ project_id: string; fingerprint: string }>(
+    'select project_id, fingerprint from error_groups where id = $1',
+    [id],
+  );
+  const [key] = rows;
+  if (!key) return null;
+  await lockGroup(client, key.project_id, key.fingerprint);
+  const group = await findGroup(client, key.project_id, key.fingerprint);
+  return group && { id, projectId: key.project_id, group };
+}
+
+/** Saves the state. Only an open group that is not ignored keeps a run in the queue (spec 015). */
+export async function saveGroup(client: PoolClient, id: string, group: ErrorGroup) {
+  await client.query(
+    `update error_groups set state = $2, ignored = $3, episode = $4, fix_commit = $5
+     where id = $1`,
+    [id, group.state, group.ignored, group.episode, group.fixCommit],
+  );
+  if (group.state !== 'open' || group.ignored) {
+    await client.query('delete from runs where group_id = $1 and started_at is null', [id]);
+  }
+}
+
 export async function findGroup(
   client: PoolClient,
   projectId: string,

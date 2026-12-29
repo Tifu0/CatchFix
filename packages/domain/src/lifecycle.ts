@@ -27,6 +27,7 @@ export type GroupTrigger =
   | { readonly type: 'run_started' }
   | { readonly type: 'pr_opened' }
   | { readonly type: 'run_failed' }
+  | { readonly type: 'run_requeued' }
   | { readonly type: 'pr_merged'; readonly commit: string }
   | { readonly type: 'pr_closed' }
   | { readonly type: 'retry_requested' }
@@ -38,7 +39,7 @@ export type TransitionResult =
 const TRANSITIONS: Readonly<Record<GroupState, Partial<Record<GroupTrigger['type'], GroupState>>>> =
   {
     open: { run_started: 'fixing', resolved_manually: 'resolved' },
-    fixing: { pr_opened: 'proposed', run_failed: 'needs_human' },
+    fixing: { pr_opened: 'proposed', run_failed: 'needs_human', run_requeued: 'open' },
     proposed: { pr_merged: 'resolved', pr_closed: 'needs_human' },
     needs_human: { retry_requested: 'open', resolved_manually: 'resolved' },
     resolved: {},

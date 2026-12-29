@@ -24,6 +24,7 @@ const triggers: Record<GroupTrigger['type'], GroupTrigger> = {
   run_started: { type: 'run_started' },
   pr_opened: { type: 'pr_opened' },
   run_failed: { type: 'run_failed' },
+  run_requeued: { type: 'run_requeued' },
   pr_merged: { type: 'pr_merged', commit: FIX },
   pr_closed: { type: 'pr_closed' },
   retry_requested: { type: 'retry_requested' },
@@ -55,7 +56,7 @@ describe('first occurrence', () => {
 describe('transitions', () => {
   const allowed: Record<ErrorGroup['state'], Partial<Record<GroupTrigger['type'], string>>> = {
     open: { run_started: 'fixing', resolved_manually: 'resolved' },
-    fixing: { pr_opened: 'proposed', run_failed: 'needs_human' },
+    fixing: { pr_opened: 'proposed', run_failed: 'needs_human', run_requeued: 'open' },
     proposed: { pr_merged: 'resolved', pr_closed: 'needs_human' },
     needs_human: { retry_requested: 'open', resolved_manually: 'resolved' },
     resolved: {},

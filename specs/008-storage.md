@@ -13,6 +13,7 @@ after the other:
 2. Check whether the project already has the event ID.
 3. Apply the domain rule of 004 to the current group.
 4. Save the group, the affected commit and the event.
+5. Queue a run if the occurrence qualifies (005, 015).
 
 - An event ID is unique within its project. Another project can use the same one.
 - Groups with the same fingerprint in different projects never mix.
@@ -27,6 +28,8 @@ after the other:
 | Group and its counters | Always |
 | Event content | The newest 20 of each group by arrival, for 30 days |
 | Event ID | 30 days, to recognise retries |
+| Event copied into a run | Until 30 days after the run ends |
+| Run and its attempts | Always, once started |
 
 Content over the limit is cleared while recording, so no scheduled job has to wake the database.
 Rows older than 30 days are deleted at most once a day, by the daily job. It only runs for a caller

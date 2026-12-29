@@ -1,5 +1,5 @@
 import type { Component } from '@catchfix/contracts';
-import type { FingerprintBasis, GroupState, GroupView } from '@catchfix/domain';
+import type { FingerprintBasis, GroupState, GroupView, RunSummary } from '@catchfix/domain';
 
 export const STATES: Readonly<Record<GroupState, string>> = {
   open: 'Abierto',
@@ -28,6 +28,21 @@ export const NOTICES: Readonly<Record<FingerprintBasis, string | null>> = {
   message: 'El error llegó sin traza.',
   untranslated: 'La traza es de código comprimido y no hay source map para traducirla.',
 };
+
+const OUTCOMES: Readonly<Record<NonNullable<RunSummary['outcome']>, string>> = {
+  proposed: 'Propuso un arreglo',
+  not_reproduced: 'No consiguió reproducir el error',
+  rejected: 'Su arreglo no pasó las comprobaciones',
+  failed: 'Terminó sin arreglo',
+  expired: 'Superó el tiempo máximo',
+};
+
+export function describeRun({ outcome, startedAt, queuedAt, retryAt, endedAt }: RunSummary) {
+  if (outcome && endedAt) return `${OUTCOMES[outcome]}, ${formatDate(endedAt)}`;
+  if (startedAt) return `En marcha desde el ${formatDate(startedAt)}`;
+  if (retryAt) return `En cola, sin cuota hasta el ${formatDate(retryAt)}`;
+  return `En cola desde el ${formatDate(queuedAt)}`;
+}
 
 const dateFormat = new Intl.DateTimeFormat('es-ES', {
   dateStyle: 'medium',

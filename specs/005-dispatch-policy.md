@@ -20,7 +20,11 @@ The first one that fails gives the reason.
 | 9 | `busy` | The project is at its limit of simultaneous runs | `wait` | applies |
 | 10 | `budget_exhausted` | The project used its runs for this UTC day | `wait` | applies |
 
-- The decision is taken again when a run leaves the queue, since the answer may have changed.
+- Entering the queue only needs checks 2 to 8. The switch and the capacity delay a run, but must not
+  decide who waits: otherwise a `preview` error seen while the switch is off would take the place of
+  its group's episode.
+- The decision is taken again, with every check, when a run leaves the queue, since the answer may have changed. A run rejected
+  there is deleted, so a later occurrence can queue the group again.
 - An unknown or fully masked message never blocks a launch.
 - The database also enforces check 8 with a unique key, because two events can arrive at once.
 
@@ -30,6 +34,9 @@ The first one that fails gives the reason.
   place without waiting for anyone to close it.
 - The budget counts runs by the UTC day on which they **started**, manual ones included.
 - A run sent back to the queue for lack of quota (007) has not started: it uses no place or budget.
+- While a run of the project waits for its quota to reset, no other one of the project starts. It
+  would find the same quota spent.
+- If the reset time is unknown, the wait is 60 minutes.
 
 Defaults per project: 1 simultaneous run, 10 per day, 60 minutes per run.
 
@@ -41,9 +48,10 @@ runtimes that report network failures as a plain `TypeError`.
 
 ## Queue order
 
-1. Runs waiting for more than 24 hours, oldest first.
-2. The rest by occurrences, highest first.
-3. Ties: the oldest first, then by group ID.
+1. Runs that a person asked for, oldest first.
+2. Runs waiting for more than 24 hours, oldest first.
+3. The rest by occurrences, highest first.
+4. Ties: the oldest first, then by group ID.
 
 Among overdue runs age wins over occurrences. Otherwise a rare error could wait forever behind
 frequent ones that are overdue too.
