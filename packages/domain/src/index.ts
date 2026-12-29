@@ -1,1 +1,1 @@
-export {};
+export * from './sanitization/index.ts';

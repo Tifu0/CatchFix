@@ -11,7 +11,9 @@ Captures errors from other projects and has an isolated agent propose fixes as p
 - Before inventing a solution, check the reference projects (Stackpit, sentry-python,
   mini-SWE-agent). Adapt code only when its licence allows it, and record each copied fragment in
   `NOTICE` with its copyright notice.
-- Run `pnpm check` before pushing.
+- Run `pnpm check` before pushing, and `uv run pytest` in `packages/sdk-python` if it changed.
+- The sanitizer exists in TypeScript and in Python. Change both, and add a case to `specs/vectors/`.
+  After editing `specs/vectors/vocabulary.json`, run `pnpm sync-vocabulary`.
 
 ## Boundaries
 
