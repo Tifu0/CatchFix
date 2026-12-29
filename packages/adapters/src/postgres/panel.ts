@@ -5,9 +5,11 @@ import type {
   GroupSummary,
   GroupView,
   PanelStore,
+  RunControl,
 } from '@catchfix/domain';
 import type { Pool } from 'pg';
-import { findGroup, lockGroup } from './group.ts';
+import { isRowId, lockGroupById, saveGroup } from './group.ts';
+import { listGroupRuns } from './runs.ts';
 import { inTransaction } from './transaction.ts';
 
 const PAGE_SIZE = 50;
@@ -36,7 +38,7 @@ interface SummaryRow {
   fix_commit: string | null;
 }
 
-export function createPanelStore(pool: Pool): PanelStore {
+export function createPanelStore(pool: Pool): Omit<PanelStore, keyof RunControl> {
   return {
     async listProjects() {
       const { rows } = await pool.query<{
@@ -110,8 +112,8 @@ export function createPanelStore(pool: Pool): PanelStore {
     },
 
     async findGroup(id) {
-      if (!isGroupId(id)) return null;
-      const [group, commits, events] = await Promise.all([
+      if (!isRowId(id)) return null;
+      const [group, commits, events, runs] = await Promise.all([
         pool.query<SummaryRow>(
           `select g.*, p.name as project_name
            from error_groups g join projects p on p.id = g.project_id where g.id = $1`,
@@ -126,6 +128,7 @@ export function createPanelStore(pool: Pool): PanelStore {
            order by received_at desc, event_id`,
           [id],
         ),
+        listGroupRuns(pool, id),
       ]);
       const [row] = group.rows;
       if (!row) return null;
@@ -136,35 +139,22 @@ export function createPanelStore(pool: Pool): PanelStore {
         commits: commits.rows.map(({ commit_sha }) => commit_sha),
         fixCommit: row.fix_commit,
         events: events.rows.map(({ content }) => content),
+        runs,
       };
     },
 
     async changeGroup(id, rule) {
-      if (!isGroupId(id)) return false;
+      if (!isRowId(id)) return false;
       return inTransaction(pool, async (client) => {
-        const { rows } = await client.query<{ project_id: string; fingerprint: string }>(
-          'select project_id, fingerprint from error_groups where id = $1',
-          [id],
-        );
-        const [key] = rows;
-        if (!key) return false;
-        await lockGroup(client, key.project_id, key.fingerprint);
-        const current = await findGroup(client, key.project_id, key.fingerprint);
-        const group = current && rule(current);
+        const locked = await lockGroupById(client, id);
+        const group = locked && rule(locked.group);
         if (!group) return false;
-        await client.query(
-          `update error_groups set state = $2, ignored = $3, episode = $4, fix_commit = $5
-           where id = $1`,
-          [id, group.state, group.ignored, group.episode, group.fixCommit],
-        );
+        await saveGroup(client, id, group);
         return true;
       });
     },
   };
 }
-
-/** It comes from the address of a page. PostgreSQL would fail with a number over 64 bits. */
-const isGroupId = (id: string) => /^[1-9][0-9]{0,17}$/.test(id);
 
 const toSummary = (row: SummaryRow): GroupSummary => ({
   id: row.id,

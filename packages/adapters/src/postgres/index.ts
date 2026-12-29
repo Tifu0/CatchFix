@@ -5,12 +5,14 @@ import type {
   EventStore,
   GroupRule,
   PanelStore,
+  RunStore,
   SourceMapStore,
 } from '@catchfix/domain';
 import type { Pool, PoolClient } from 'pg';
 import { verifyServer } from './connection.ts';
 import { findGroup, lockGroup } from './group.ts';
 import { createPanelStore } from './panel.ts';
+import { createRunStore, queueAutomaticRun } from './runs.ts';
 import { createSourceMapStore } from './source-maps.ts';
 import { inTransaction } from './transaction.ts';
 
@@ -19,7 +21,7 @@ const KEPT_DAYS = 30;
 
 export { verifyServer };
 
-export interface PostgresStore extends EventStore, SourceMapStore, PanelStore {
+export interface PostgresStore extends EventStore, SourceMapStore, PanelStore, RunStore {
   deleteExpiredEvents(now: Date): Promise<void>;
 }
 
@@ -27,10 +29,16 @@ export function createPostgresStore(pool: Pool): PostgresStore {
   return {
     ...createSourceMapStore(pool),
     ...createPanelStore(pool),
+    ...createRunStore(pool),
 
     async deleteExpiredEvents(now) {
       await pool.query(
         `delete from events where received_at < $1::timestamptz - make_interval(days => $2)`,
+        [now, KEPT_DAYS],
+      );
+      await pool.query(
+        `update runs set event = null where event is not null
+           and ended_at < $1::timestamptz - make_interval(days => $2)`,
         [now, KEPT_DAYS],
       );
     },
@@ -112,7 +120,9 @@ async function recordEvent(
       group.fixCommit,
     ],
   );
-  const groupId = rows[0]?.id;
+  const [saved] = rows;
+  if (!saved) throw new Error('The group was not saved');
+  const groupId = saved.id;
   await client.query(
     'insert into group_commits (group_id, commit_sha) values ($1, $2) on conflict do nothing',
     [groupId, event.commit],
@@ -128,6 +138,15 @@ async function recordEvent(
        select project_id, event_id from events where group_id = $1 and content is not null
        order by received_at desc, event_id offset $2)`,
     [groupId, KEPT_EVENTS],
+  );
+  const { state, ignored, episode } = group;
+  await queueAutomaticRun(
+    client,
+    projectId,
+    { id: groupId, state, ignored, episode },
+    fingerprint.basis,
+    event,
+    receivedAt,
   );
   return group;
 }

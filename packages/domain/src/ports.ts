@@ -1,4 +1,6 @@
 import type { Component, ErrorEvent, SourceMapFile, SourceMapUpload } from '@catchfix/contracts';
+import type { Attempt } from './agent-chain.ts';
+import type { Limits, RunTrigger } from './dispatch.ts';
 import type { Fingerprint, FingerprintBasis } from './fingerprint.ts';
 import type { ErrorGroup } from './lifecycle.ts';
 
@@ -71,12 +73,81 @@ export interface GroupDetail extends GroupSummary, Pick<ErrorGroup, 'commits' | 
   readonly projectName: string;
   /** Those that keep their content, the newest first. */
   readonly events: readonly ErrorEvent[];
+  /** The newest first. */
+  readonly runs: readonly RunSummary[];
+}
+
+export type RunOutcome = 'proposed' | 'not_reproduced' | 'rejected' | 'failed' | 'expired';
+
+export interface RunResult {
+  /** Only the store ends a run as expired. */
+  readonly outcome: Exclude<RunOutcome, 'expired'>;
+  readonly diagnosis: string | null;
+}
+
+export interface RunSummary {
+  readonly id: string;
+  readonly groupId: string;
+  readonly errorType: string;
+  readonly trigger: RunTrigger;
+  readonly queuedAt: string;
+  readonly retryAt: string | null;
+  /** Null while it waits in the queue. */
+  readonly startedAt: string | null;
+  readonly endedAt: string | null;
+  readonly outcome: RunOutcome | null;
+  /** Written by the agent: untrusted. */
+  readonly diagnosis: string | null;
+}
+
+export interface ProjectRuns {
+  readonly running: readonly RunSummary[];
+  /** In the order they will start. */
+  readonly queued: readonly RunSummary[];
+  /** Counts against the budget of the UTC day. */
+  readonly startedToday: number;
+}
+
+export interface StartedRun {
+  readonly id: string;
+  readonly projectId: string;
+  readonly groupId: string;
+  readonly episode: number;
+  readonly trigger: RunTrigger;
+  readonly event: ErrorEvent;
+}
+
+/** For whoever launches the agent. Spec 015. Every `false` means that the run had moved on. */
+export interface RunStore {
+  /** Also ends the expired runs of the project. */
+  startNextRun(projectId: string, now: Date, limits: Limits): Promise<StartedRun | null>;
+  /** Back to the queue for lack of quota. */
+  requeueRun(runId: string, retryAt: Date): Promise<boolean>;
+  finishRun(runId: string, result: RunResult, now: Date): Promise<boolean>;
+  /** Must come before calling the provider. With `false`, it must not be called. */
+  startAttempt(runId: string, providerId: string, now: Date): Promise<boolean>;
+  finishAttempt(
+    runId: string,
+    providerId: string,
+    outcome: Attempt['outcome'],
+    now: Date,
+  ): Promise<boolean>;
+  /** Those of the current pass that have ended, for `nextAgentStep`. */
+  listAttempts(runId: string): Promise<Attempt[]>;
 }
 
 /** `active` is what is neither resolved nor ignored. */
 export type GroupView = 'active' | 'resolved' | 'ignored';
 
-export interface PanelStore {
+export interface RunControl {
+  isAgentEnabled(): Promise<boolean>;
+  setAgentEnabled(enabled: boolean): Promise<void>;
+  /** Queues a manual run. Gives `false` if the group is not open or keeps no event. */
+  requestRun(groupId: string, now: Date): Promise<boolean>;
+  findProjectRuns(projectId: string, now: Date): Promise<ProjectRuns>;
+}
+
+export interface PanelStore extends RunControl {
   listProjects(): Promise<ProjectSummary[]>;
   /** Gives `false` if the identifier is in use. */
   createProject(project: { id: string; name: string; keyHash: string }): Promise<boolean>;
