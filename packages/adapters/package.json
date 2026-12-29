@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./github": "./src/github/source-control.ts",
     "./postgres": "./src/postgres/index.ts",
     "./postgres/migrate": "./src/postgres/migrate.ts"
   },

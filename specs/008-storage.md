@@ -29,7 +29,8 @@ after the other:
 | Event ID | 30 days, to recognise retries |
 
 Content over the limit is cleared while recording, so no scheduled job has to wake the database.
-Rows older than 30 days are deleted at most once a day, by the daily job.
+Rows older than 30 days are deleted at most once a day, by the daily job. It only runs for a caller
+with `CRON_SECRET`, and for nobody while that setting is missing.
 
 ## Rate limit
 

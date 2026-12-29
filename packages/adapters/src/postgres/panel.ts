@@ -42,10 +42,11 @@ export function createPanelStore(pool: Pool): PanelStore {
       const { rows } = await pool.query<{
         id: string;
         name: string;
+        repository: string | null;
         active: number;
         last_seen_at: Date | null;
       }>(
-        `select p.id, p.name, count(g.id) filter (where ${VIEWS.active})::int as active,
+        `select p.id, p.name, p.repository, count(g.id) filter (where ${VIEWS.active})::int as active,
            max(g.last_seen_at) as last_seen_at
          from projects p left join error_groups g on g.project_id = p.id
          group by p.id order by p.name, p.id`,
@@ -53,6 +54,7 @@ export function createPanelStore(pool: Pool): PanelStore {
       return rows.map((row) => ({
         id: row.id,
         name: row.name,
+        repository: row.repository,
         activeGroups: row.active,
         lastSeenAt: row.last_seen_at?.toISOString() ?? null,
       }));
@@ -71,6 +73,22 @@ export function createPanelStore(pool: Pool): PanelStore {
       const { rowCount } = await pool.query('update projects set key_hash = $2 where id = $1', [
         projectId,
         keyHash,
+      ]);
+      return rowCount === 1;
+    },
+
+    async findRepository(projectId) {
+      const { rows } = await pool.query<{ repository: string | null }>(
+        'select repository from projects where id = $1',
+        [projectId],
+      );
+      return rows[0]?.repository ?? null;
+    },
+
+    async setRepository(projectId, repository) {
+      const { rowCount } = await pool.query('update projects set repository = $2 where id = $1', [
+        projectId,
+        repository,
       ]);
       return rowCount === 1;
     },

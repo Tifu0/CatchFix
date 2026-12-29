@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parsePage, parseView, toProjectId } from '../src/panel-input.ts';
+import { parsePage, parseRepository, parseView, toProjectId } from '../src/panel-input.ts';
 
 describe('what comes from forms and addresses', () => {
   it.each([
@@ -24,6 +24,19 @@ describe('what comes from forms and addresses', () => {
     [['2', '3'], 1],
   ])('reads the page %j as %i', (value, page) => {
     expect(parsePage(value)).toBe(page);
+  });
+
+  it.each([
+    ['acme/shop', 'acme/shop'],
+    [' https://github.com/acme/shop.js/ ', 'acme/shop.js'],
+    ['https://github.com/acme/shop.git', 'acme/shop'],
+    ['acme', null],
+    ['acme/shop/tree', null],
+    ['acme/..', null],
+    ['https://evil.example/acme/shop', null],
+    ['acme/shop?x=1', null],
+  ])('reads the repository %j as %j', (text, repository) => {
+    expect(parseRepository(text)).toBe(repository);
   });
 
   it('falls back to the active groups', () => {

@@ -6,7 +6,7 @@ import { COMPONENTS, formatDate, formatNumber, STATES, VIEWS } from '../../../..
 import { openPanel } from '../../../../src/panel.ts';
 import { parsePage, parseView } from '../../../../src/panel-input.ts';
 import { ActionForm } from '../../action-form.tsx';
-import { replaceKey } from '../../actions.ts';
+import { changeRepository, replaceKey } from '../../actions.ts';
 
 const PAGE_SIZE = 50;
 
@@ -66,6 +66,27 @@ export default async function ProjectPage({ params, searchParams }: PageProps<'/
           {page * PAGE_SIZE < total && <Link href={addressOf(view, page + 1)}>Más antiguos</Link>}
         </nav>
       )}
+      <section>
+        <h2>Repositorio</h2>
+        <p>
+          Sirve para saber si un error ha vuelto después de arreglarlo. La GitHub App de CatchFix
+          tiene que estar instalada en él.
+        </p>
+        <ActionForm action={changeRepository} values={{ project: id }} submit="Guardar repositorio">
+          <label>
+            Repositorio de GitHub
+            <input
+              name="repository"
+              key={project.repository}
+              defaultValue={project.repository ?? ''}
+              placeholder="propietario/nombre"
+              maxLength={200}
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </label>
+        </ActionForm>
+      </section>
       <section>
         <h2>Clave del SDK</h2>
         {/* Two steps, because a click by mistake would silence the project. */}

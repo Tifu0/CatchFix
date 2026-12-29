@@ -48,6 +48,8 @@ export interface SourceMapStore {
 export interface ProjectSummary {
   readonly id: string;
   readonly name: string;
+  /** `owner/name` in GitHub. */
+  readonly repository: string | null;
   readonly activeGroups: number;
   readonly lastSeenAt: string | null;
 }
@@ -79,6 +81,8 @@ export interface PanelStore {
   /** Gives `false` if the identifier is in use. */
   createProject(project: { id: string; name: string; keyHash: string }): Promise<boolean>;
   replaceKey(projectId: string, keyHash: string): Promise<boolean>;
+  findRepository(projectId: string): Promise<string | null>;
+  setRepository(projectId: string, repository: string | null): Promise<boolean>;
   listGroups(
     projectId: string,
     options: { readonly view: GroupView; readonly page: number },

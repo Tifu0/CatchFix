@@ -19,5 +19,6 @@ A behaviour change starts here, continues with a failing test, and ends in code.
 | [011](011-sdk-js.md) | What the Next.js SDK captures, and the route for browser errors |
 | [012](012-source-maps.md) | What is uploaded per build, and how compiled stacks are translated |
 | [013](013-panel-access.md) | Who can open the panel, sessions and settings |
+| [014](014-source-control.md) | How GitHub answers whether a commit contains a fix |
 
 `vectors/` holds JSON cases that every language implementation must pass.
