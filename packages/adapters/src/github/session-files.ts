@@ -1,3 +1,5 @@
+import { VERIFY_SCRIPT } from './verify-script.ts';
+
 /** What limits and guides a session, by path. The reasons are in spec 016. */
 
 const REPORT_HOOK = `#!/usr/bin/env bash
@@ -70,6 +72,19 @@ const SETTINGS = {
   },
   hooks: {
     ConfigChange: [{ hooks: [{ type: 'command', command: 'exit 2' }] }],
+    UserPromptSubmit: [
+      {
+        hooks: [
+          {
+            type: 'command',
+            // Python ends with 2 if it cannot open the file, which would refuse every prompt.
+            command: 'python3 -I "$CLAUDE_PROJECT_DIR/.claude/hooks/verify.py" || exit 0',
+            // Longer than the script gives itself, so that it can always clean up.
+            timeout: 30 * 60,
+          },
+        ],
+      },
+    ],
     Stop: reportHook,
     StopFailure: reportHook,
   },
@@ -166,6 +181,7 @@ export const SESSION_FILES: Readonly<Record<string, string>> = {
   '.catchfix/repair.md': REPAIR,
   '.catchfix/verify.md': VERIFY,
   '.claude/hooks/report.sh': REPORT_HOOK,
+  '.claude/hooks/verify.py': VERIFY_SCRIPT,
   '.claude/settings.json': `${JSON.stringify(SETTINGS, null, 2)}\n`,
   'README.md': `# Mirror
 
