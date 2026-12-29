@@ -21,5 +21,6 @@ A behaviour change starts here, continues with a failing test, and ends in code.
 | [013](013-panel-access.md) | Who can open the panel, sessions and settings |
 | [014](014-source-control.md) | How GitHub answers whether a commit contains a fix |
 | [015](015-runs.md) | The queue, runs, attempts and the general switch |
+| [016](016-repair.md) | The mirror, the two sessions, the pull request and alerts |
 
 `vectors/` holds JSON cases that every language implementation must pass.

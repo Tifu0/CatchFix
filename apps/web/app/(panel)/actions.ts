@@ -3,8 +3,10 @@
 import { randomBytes } from 'node:crypto';
 import { formatApiKey, hashApiKey, setIgnored, transition } from '@catchfix/domain';
 import { revalidatePath } from 'next/cache';
+import { after } from 'next/server';
 import { openPanel } from '../../src/panel.ts';
 import { parseRepository, toProjectId } from '../../src/panel-input.ts';
+import { inBackground, launchAllRepairs, launchRepair } from '../../src/services.ts';
 
 export interface ActionState {
   readonly error?: string;
@@ -72,14 +74,19 @@ export async function resolveGroup(_: ActionState, form: FormData): Promise<Acti
 
 export async function requestRepair(_: ActionState, form: FormData): Promise<ActionState> {
   const { store } = await openPanel();
-  const queued = await store.requestRun(readText(form, 'group'), new Date());
+  const group = readText(form, 'group');
+  const queued = await store.requestRun(group, new Date());
+  const projectId = queued && (await store.findGroup(group))?.projectId;
+  if (projectId) after(() => inBackground(() => launchRepair(projectId)));
   revalidatePath('/', 'layout');
   return queued ? {} : { error: 'Este error ya no está abierto o no conserva ningún evento.' };
 }
 
 export async function switchAgent(_: ActionState, form: FormData): Promise<ActionState> {
   const { store } = await openPanel();
-  await store.setAgentEnabled(readText(form, 'enabled') === 'yes');
+  const enabled = readText(form, 'enabled') === 'yes';
+  await store.setAgentEnabled(enabled);
+  if (enabled) after(() => inBackground(launchAllRepairs));
   revalidatePath('/', 'layout');
   return {};
 }

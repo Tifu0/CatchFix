@@ -1,5 +1,6 @@
 import type { ErrorEvent } from '@catchfix/contracts';
 import {
+  type Alert,
   type Attempt,
   type FingerprintBasis,
   findRejection,
@@ -11,9 +12,11 @@ import {
   type Run,
   type RunControl,
   type RunOutcome,
+  type RunStage,
   type RunStore,
   type RunSummary,
   type RunTrigger,
+  type RunWork,
   type StartedRun,
   sortQueue,
   transition,
@@ -32,7 +35,13 @@ const GROUP_TRIGGERS: Readonly<Record<RunOutcome, GroupTrigger>> = {
   expired: { type: 'run_failed' },
 };
 
-export function createRunStore(pool: Pool): RunStore & RunControl {
+/** What only means something while the run is running. */
+const FORGET_SESSION = `stage = null, session_key = null, base_commit = null, patch_commit = null,
+  pinned_commit = null`;
+
+type Store = Omit<RunStore, 'findRepository'> & RunControl;
+
+export function createRunStore(pool: Pool): Store {
   return {
     isAgentEnabled: () => isAgentEnabled(pool),
 
@@ -92,16 +101,17 @@ export function createRunStore(pool: Pool): RunStore & RunControl {
 
     async requeueRun(runId, retryAt) {
       return changeRunning(pool, runId, { type: 'run_requeued' }, (client) =>
-        client.query('update runs set started_at = null, retry_at = $2 where id = $1', [
-          runId,
-          retryAt,
-        ]),
+        client.query(
+          `update runs set started_at = null, retry_at = $2, diagnosis = null, ${FORGET_SESSION}
+           where id = $1`,
+          [runId, retryAt],
+        ),
       );
     },
 
-    async finishRun(runId, { outcome, diagnosis }, now) {
+    async finishRun(runId, { outcome, diagnosis, pullRequest = null }, now) {
       return changeRunning(pool, runId, GROUP_TRIGGERS[outcome], (client) =>
-        endRun(client, runId, outcome, diagnosis, now),
+        endRun(client, runId, { outcome, diagnosis, pullRequest }, now),
       );
     },
 
@@ -143,6 +153,93 @@ export function createRunStore(pool: Pool): RunStore & RunControl {
         [runId],
       );
       return rows.map((row) => ({ providerId: row.provider_id, outcome: toOutcome(row) }));
+    },
+
+    async enterStage(runId, fromKey, stage: RunStage) {
+      const { rowCount } = await pool.query(
+        `update runs set stage = $3, session_key = $4, base_commit = $5, patch_commit = $6,
+           pinned_commit = $7, diagnosis = $8
+         where id = $1 and session_key is not distinct from $2
+           and started_at is not null and ended_at is null`,
+        [
+          runId,
+          fromKey,
+          stage.stage,
+          stage.key,
+          stage.baseCommit,
+          stage.patchCommit ?? null,
+          stage.pinnedCommit ?? null,
+          stage.diagnosis === undefined ? null : cutDiagnosis(stage.diagnosis),
+        ],
+      );
+      return rowCount === 1;
+    },
+
+    async saveSessionUrl(runId, url) {
+      await pool.query('update runs set session_url = $2 where id = $1', [runId, url]);
+    },
+
+    async findWork(key) {
+      const { rows } = await pool.query<WorkRow>(
+        `select r.*, p.repository, a.provider_id from runs r
+         join projects p on p.id = r.project_id
+         join lateral (
+           select provider_id from run_attempts where run_id = r.id and pass = r.pass
+           order by started_at desc, provider_id limit 1
+         ) a on true
+         where r.session_key = $1 and r.started_at is not null and r.ended_at is null
+           and p.repository is not null`,
+        [key],
+      );
+      return rows[0] ? toWork(rows[0]) : null;
+    },
+
+    async closePullRequest(repository, number, mergeCommit) {
+      return inTransaction(pool, async (client) => {
+        const { rows } = await client.query<{ group_id: string }>(
+          `select r.group_id from runs r join projects p on p.id = r.project_id
+           where r.pull_request = $2 and lower(p.repository) = lower($1)
+           order by r.id desc limit 1`,
+          [repository, number],
+        );
+        const locked = rows[0] && (await lockGroupById(client, rows[0].group_id));
+        if (!locked) return null;
+        // A later episode can have another pull request open.
+        const { rows: newest } = await client.query<{ pull_request: number | null }>(
+          'select pull_request from runs where group_id = $1 order by id desc limit 1',
+          [locked.id],
+        );
+        if (newest[0]?.pull_request !== number) return null;
+        const next = transition(
+          locked.group,
+          mergeCommit === null ? { type: 'pr_closed' } : { type: 'pr_merged', commit: mergeCommit },
+        );
+        if (!next.ok) return null;
+        await saveGroup(client, locked.id, next.group);
+        return locked.projectId;
+      });
+    },
+
+    async claimAlert(projectId, now) {
+      const { rows } = await pool.query<AlertRow>(
+        `update runs r set alerted_at = $2 from error_groups g, projects p
+         where g.id = r.group_id and p.id = r.project_id and p.repository is not null
+           and r.alerted_at is null and r.id = (
+             select id from runs
+             where project_id = $1 and ended_at is not null and outcome <> 'proposed'
+               and alerted_at is null
+             order by ended_at, id limit 1 for update skip locked)
+         returning r.id, p.repository, g.error_type, r.outcome, r.diagnosis`,
+        [projectId, now],
+      );
+      const [row] = rows;
+      if (!row) return null;
+      const { id, repository, error_type: errorType, outcome, diagnosis } = row;
+      return { runId: id, repository, errorType, outcome, diagnosis };
+    },
+
+    async releaseAlert(runId) {
+      await pool.query('update runs set alerted_at = null where id = $1', [runId]);
     },
   };
 }
@@ -250,10 +347,11 @@ async function startRun(client: PoolClient, id: string, now: Date): Promise<Star
     episode: number;
     trigger: RunTrigger;
     event: ErrorEvent;
+    pass: number;
   }>(
     `update runs set started_at = $2, pass = pass + 1, retry_at = null
      where id = $1 and started_at is null
-     returning project_id, group_id, episode, trigger, event`,
+     returning project_id, group_id, episode, trigger, event, pass`,
     [id, now],
   );
   const [row] = rows;
@@ -266,6 +364,7 @@ async function startRun(client: PoolClient, id: string, now: Date): Promise<Star
     episode: row.episode,
     trigger: row.trigger,
     event: row.event,
+    pass: row.pass,
   };
 }
 
@@ -277,7 +376,7 @@ async function endExpiredRuns(client: PoolClient, projectId: string, now: Date, 
   );
   for (const row of rows.filter((candidate) => isExpired(toRun(candidate), limits, now))) {
     await changeRunningIn(client, row.id, GROUP_TRIGGERS.expired, () =>
-      endRun(client, row.id, 'expired', null, now),
+      endRun(client, row.id, { outcome: 'expired', diagnosis: null, pullRequest: null }, now),
     );
   }
 }
@@ -285,16 +384,25 @@ async function endExpiredRuns(client: PoolClient, projectId: string, now: Date, 
 const endRun = (
   client: PoolClient,
   id: string,
-  outcome: RunOutcome,
-  diagnosis: string | null,
+  result: {
+    readonly outcome: RunOutcome;
+    readonly diagnosis: string | null;
+    readonly pullRequest: number | null;
+  },
   now: Date,
 ) =>
-  client.query('update runs set ended_at = $2, outcome = $3, diagnosis = $4 where id = $1', [
-    id,
-    now,
-    outcome,
-    diagnosis === null ? null : cutDiagnosis(diagnosis),
-  ]);
+  client.query(
+    `update runs set ended_at = $2, outcome = $3, diagnosis = $4, pull_request = $5,
+       ${FORGET_SESSION}
+     where id = $1`,
+    [
+      id,
+      now,
+      result.outcome,
+      result.diagnosis === null ? null : cutDiagnosis(result.diagnosis),
+      result.pullRequest,
+    ],
+  );
 
 const changeRunning = (
   pool: Pool,
@@ -372,6 +480,8 @@ interface RunRow {
   ended_at: Date | null;
   outcome: RunOutcome | null;
   diagnosis: string | null;
+  pull_request: number | null;
+  session_url: string | null;
 }
 
 const toRunSummary = (row: RunRow): RunSummary => ({
@@ -385,7 +495,39 @@ const toRunSummary = (row: RunRow): RunSummary => ({
   endedAt: row.ended_at?.toISOString() ?? null,
   outcome: row.outcome,
   diagnosis: row.diagnosis,
+  pullRequest: row.pull_request,
+  sessionUrl: row.session_url,
 });
+
+interface WorkRow {
+  id: string;
+  project_id: string;
+  repository: string;
+  event: ErrorEvent;
+  pass: number;
+  provider_id: string;
+  stage: RunStage['stage'];
+  base_commit: string;
+  patch_commit: string | null;
+  pinned_commit: string | null;
+  diagnosis: string | null;
+}
+
+const toWork = (row: WorkRow): RunWork => ({
+  runId: row.id,
+  projectId: row.project_id,
+  repository: row.repository,
+  event: row.event,
+  pass: row.pass,
+  providerId: row.provider_id,
+  stage: row.stage,
+  baseCommit: row.base_commit,
+  patchCommit: row.patch_commit,
+  pinnedCommit: row.pinned_commit,
+  diagnosis: row.diagnosis,
+});
+
+type AlertRow = Omit<Alert, 'runId' | 'errorType'> & { id: string; error_type: string };
 
 interface AttemptRow {
   provider_id: string;

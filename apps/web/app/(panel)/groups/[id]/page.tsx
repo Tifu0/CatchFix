@@ -88,6 +88,14 @@ export default async function GroupPage({ params }: PageProps<'/groups/[id]'>) {
               <li key={run.id}>
                 {describeRun(run)}
                 {run.trigger === 'manual' && ' (pedida a mano)'}
+                {run.sessionUrl && (
+                  <p>
+                    <a href={run.sessionUrl} rel="noreferrer">
+                      Ver la última sesión del agente
+                    </a>
+                  </p>
+                )}
+                {run.pullRequest !== null && <p>Pull request número {run.pullRequest}</p>}
                 {run.diagnosis && <p className="diagnosis">{run.diagnosis}</p>}
               </li>
             ))}

@@ -1,7 +1,7 @@
 # 014: Source control
 
-The GitHub App of 013 answers whether a commit contains another one (004). It reads nothing else for
-now.
+The GitHub App of 013 answers whether a commit contains another one (004). What it does for a repair is
+in 016.
 
 - Each project may have a repository, `owner/name`. Without one, the answer is `unknown`.
 - The token is limited to that repository and to reading contents, even if the App is installed with

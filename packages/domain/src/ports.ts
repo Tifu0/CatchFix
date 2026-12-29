@@ -3,6 +3,7 @@ import type { Attempt } from './agent-chain.ts';
 import type { Limits, RunTrigger } from './dispatch.ts';
 import type { Fingerprint, FingerprintBasis } from './fingerprint.ts';
 import type { ErrorGroup } from './lifecycle.ts';
+import type { FileChange, HighImpactReason, Impact } from './patch/review.ts';
 
 export type Admission =
   | { readonly status: 'admitted'; readonly projectId: string }
@@ -83,6 +84,8 @@ export interface RunResult {
   /** Only the store ends a run as expired. */
   readonly outcome: Exclude<RunOutcome, 'expired'>;
   readonly diagnosis: string | null;
+  /** Its number, when the outcome is `proposed`. */
+  readonly pullRequest?: number;
 }
 
 export interface RunSummary {
@@ -98,6 +101,9 @@ export interface RunSummary {
   readonly outcome: RunOutcome | null;
   /** Written by the agent: untrusted. */
   readonly diagnosis: string | null;
+  readonly pullRequest: number | null;
+  /** The last session that worked on it. */
+  readonly sessionUrl: string | null;
 }
 
 export interface ProjectRuns {
@@ -115,6 +121,43 @@ export interface StartedRun {
   readonly episode: number;
   readonly trigger: RunTrigger;
   readonly event: ErrorEvent;
+  /** How many times it has started, this one included. */
+  readonly pass: number;
+}
+
+export interface RunStage {
+  readonly stage: 'repair' | 'verify' | 'publish';
+  /** Valid for one session. Null when none is expected. */
+  readonly key: string | null;
+  /** What the repair session was given. The three commits are in the mirror. */
+  readonly baseCommit: string;
+  readonly patchCommit?: string;
+  /** What the verification session was given. */
+  readonly pinnedCommit?: string;
+  readonly diagnosis?: string;
+}
+
+/** A running run, seen from the session that works on it. */
+export interface RunWork {
+  readonly runId: string;
+  readonly projectId: string;
+  readonly repository: string;
+  readonly event: ErrorEvent;
+  readonly pass: number;
+  readonly providerId: string;
+  readonly stage: RunStage['stage'];
+  readonly baseCommit: string;
+  readonly patchCommit: string | null;
+  readonly pinnedCommit: string | null;
+  readonly diagnosis: string | null;
+}
+
+export interface Alert {
+  readonly runId: string;
+  readonly repository: string;
+  readonly errorType: string;
+  readonly outcome: RunOutcome;
+  readonly diagnosis: string | null;
 }
 
 /** For whoever launches the agent. Spec 015. Every `false` means that the run had moved on. */
@@ -134,6 +177,82 @@ export interface RunStore {
   ): Promise<boolean>;
   /** Those of the current pass that have ended, for `nextAgentStep`. */
   listAttempts(runId: string): Promise<Attempt[]>;
+  findRepository(projectId: string): Promise<string | null>;
+  /** Moves the run on if `fromKey` is still its key. Of several calls at once, one gets `true`. */
+  enterStage(runId: string, fromKey: string | null, stage: RunStage): Promise<boolean>;
+  saveSessionUrl(runId: string, url: string): Promise<void>;
+  findWork(key: string): Promise<RunWork | null>;
+  /** Gives the project, or `null` if the pull request is not one of ours that is open. */
+  closePullRequest(
+    repository: string,
+    number: number,
+    mergeCommit: string | null,
+  ): Promise<string | null>;
+  /** Marks as sent the alert of a run that ended without a pull request. */
+  claimAlert(projectId: string, now: Date): Promise<Alert | null>;
+  releaseAlert(runId: string): Promise<void>;
+}
+
+/** What a session left. The texts are untrusted. */
+export interface SessionReport {
+  readonly signal: string | null;
+  readonly result: string | null;
+  /** The last commit of the session. */
+  readonly commit: string;
+}
+
+/** The mirror repository where the sessions work. Spec 016. */
+export interface Workspace {
+  prepareRepair(input: {
+    readonly repository: string;
+    readonly commit: string;
+    readonly key: string;
+    readonly event: ErrorEvent;
+  }): Promise<
+    { readonly status: 'ready'; readonly commit: string } | { readonly status: 'commit_not_found' }
+  >;
+  /** Gives the commit that the session has to check. */
+  prepareVerification(input: {
+    readonly key: string;
+    readonly base: string;
+    readonly patch: string;
+    readonly testFiles: readonly string[];
+    readonly otherFiles: readonly string[];
+  }): Promise<string>;
+  readReport(key: string): Promise<SessionReport | null>;
+  /** Gives `null` if the patch does not descend from the base, or is too big to list. */
+  readPatch(base: string, patch: string): Promise<FileChange[] | null>;
+  deleteSession(key: string): Promise<void>;
+}
+
+export interface PullRequestInput {
+  readonly runId: string;
+  readonly repository: string;
+  /** The failing commit, which the branch starts from. */
+  readonly commit: string;
+  /** In the mirror. */
+  readonly patch: string;
+  readonly files: readonly FileChange[];
+  readonly errorType: string;
+  readonly diagnosis: string;
+  readonly review: { readonly impact: Impact; readonly reasons: readonly HighImpactReason[] };
+}
+
+/** What reaches the monitored project. */
+export interface Delivery {
+  openPullRequest(input: PullRequestInput): Promise<number>;
+  openAlert(alert: Alert): Promise<void>;
+}
+
+export type StartResult =
+  | { readonly status: 'started'; readonly url: string | null }
+  | { readonly status: 'quota_exhausted'; readonly resetsAt: Date | null }
+  | { readonly status: 'unavailable' }
+  /** The answer was lost, so a session may be running. */
+  | { readonly status: 'unknown' };
+
+export interface CodingAgent {
+  start(kind: 'repair' | 'verify', key: string): Promise<StartResult>;
 }
 
 /** `active` is what is neither resolved nor ignored. */

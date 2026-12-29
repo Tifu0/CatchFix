@@ -23,7 +23,10 @@
 
 | Threat | Control |
 | --- | --- |
-| Agent changes a deployed branch | The session is attached only to a mirror repository that deploys nothing |
+| Agent changes a deployed branch | The session is attached only to a mirror repository that deploys nothing, and cannot attach others (016) |
+| Agent removes its own limits | Settings cannot be reloaded during a session, and are restored before each one (016) |
+| Agent forges the verifier's result | Each session has a random key, and only the current one is read (016) |
+| Forged call to the webhook | Signature over the raw body (016) |
 | Agent uses other services of the owner | Sessions run without connectors |
 | Agent sends code or data out | Restricted network; no production secrets in its environment |
 | Prompt injection through an error | Closed schema (001), masking (002), patch checks (006), human review |
@@ -36,6 +39,9 @@
 
 ## Accepted risks
 
+- The agent is root in its own machine. The limits stop it from using a tool it should not have, not
+  from attacking the program that runs it. If it did, it could reach every repository of the owner's
+  GitHub connection. What makes this unlikely is that an error can carry almost no free text (002).
 - Masking makes some errors impossible to reproduce. The agent still tries and leaves a diagnosis.
 - The verifier runs agent-written code, so a malicious patch could fake its result. This is why v1
   always requires human review.
