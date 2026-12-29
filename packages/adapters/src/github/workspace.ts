@@ -58,10 +58,9 @@ export function createWorkspace(github: GitHubClient, mirrorRepository: string):
     const known = new Set(copied.map(({ sha }) => sha));
     const missing = entries.filter(({ sha }) => !known.has(sha));
 
-    let result = await createTree(
-      mirror,
-      entries.filter(({ sha }) => known.has(sha)),
-    );
+    const kept = entries.filter(({ sha }) => known.has(sha));
+    // GitHub refuses an empty tree, which is what the first copy would start from.
+    let result = kept.length > 0 ? await createTree(mirror, kept) : undefined;
     let batch: NewEntry[] = [];
     let size = 0;
     const flush = async () => {
@@ -86,6 +85,7 @@ export function createWorkspace(github: GitHubClient, mirrorRepository: string):
       }
     }
     await flush();
+    if (!result) throw new Error('The commit has no files to copy');
     return result;
   };
 
