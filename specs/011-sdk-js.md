@@ -54,3 +54,9 @@ Compiled frames count as own code here; translating them is up to the server.
 - The server waits for the delivery, at most 3 seconds per attempt. Next.js keeps the function alive
   for that without delaying the response.
 - One immediate retry on a network failure or 5xx, with the same `eventId`. Silence after a 429.
+
+## Package
+
+Monitored projects install a file built with `pnpm pack:sdk`, with a version of its own. Publishing
+to a registry would need an account and a token that nothing else needs. It bundles the code of this
+repository; other libraries stay as normal dependencies, so their licences and updates do too.
