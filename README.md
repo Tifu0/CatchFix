@@ -4,7 +4,7 @@ CatchFix captures errors from other projects, groups them, and launches an isola
 reproduces each failure with a test and proposes the fix as a pull request. In v1 a person always
 reviews and merges that pull request.
 
-Status: v0, contracts and pure domain. Nothing is deployed yet.
+Status: v0. The contracts and the pure domain are complete; nothing is deployed yet.
 
 ## Layout
 

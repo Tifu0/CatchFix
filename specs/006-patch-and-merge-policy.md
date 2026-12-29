@@ -9,7 +9,7 @@ Any of these leaves the group in `needs_human`, with the diagnosis and no pull r
 | Reason | Cause |
 | --- | --- |
 | `empty_patch` | No files changed |
-| `unsafe_path` | Absolute path, `..`, backslash, empty segment or control character |
+| `unsafe_path` | Absolute path, `..`, backslash, empty segment, invisible character, or a segment ending in a dot or space |
 | `special_file` | Symbolic link or submodule |
 | `vetoed_path` | `.github/`, `.claude/`, `.cursor/`, `.husky/`, `.git*` files, `.mcp.json`, `CLAUDE.md`, `CLAUDE.local.md` or `AGENTS.md`, at any depth |
 | `tests_removed` | A test file is deleted, or a test declaration disappears |
