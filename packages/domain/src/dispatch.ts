@@ -16,7 +16,7 @@ export interface Limits {
 
 export const DEFAULT_LIMITS: Limits = {
   maxConcurrentRuns: 1,
-  dailyRuns: 10,
+  dailyRuns: 5,
   runTimeoutMinutes: 60,
 };
 
