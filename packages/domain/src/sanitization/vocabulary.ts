@@ -30,14 +30,14 @@ export const WORDS: ReadonlySet<string> = new Set(
   `
 a abort aborted aborterror abs access active add after ajax all allowed already also an and any
 api append are aren argument arguments arithmeticerror array as ascii assertion assertionerror
-assign assigned assignment associated async asyncio asyncpg asyncsession at attempt attempted
-attribute attributeerror attributes await awaited bad base basemodel be because been before
-between bigint binary bind blob block body boolean both bound boundary broken brokenpipeerror
-buffer build but by byte bytes cache call callable callback called can canceled cancelled
-cancellederror cannot cast catch certificateerror char character characters check checked child
-children chunk chunkloaderror circular class clause client clone close closed code codec coerce
-collection column columns command commit compare compile component components concat conflict
-connect connected connecterror connection connectionerror connectionrefusederror
+assign assigned assignment associated async asyncio asyncpg asyncsession at attempt attempting
+attempted attribute attributeerror attributes await awaited bad base basemodel be because been
+before between bigint binary bind blob block body boolean both bound boundary broken
+brokenpipeerror buffer build but by byte bytes cache call callable callback called can canceled
+cancelled cancellederror cannot cast catch certificateerror char character characters check
+checked child children chunk chunkloaderror circular class clause client clone close closed code
+codec coerce collection column columns command commit compare compile component components
+concat conflict connect connected connecterror connection connectionerror connectionrefusederror
 connectionreseterror connecttimeout constant constraint constructor contain contains content
 context conversion convert converting cookie coroutine corrupt cors could couldn count create
 created cross csrf css csv current cycle cyclic data database dataerror dataframe date datetime
