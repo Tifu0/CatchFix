@@ -27,3 +27,11 @@ startErrorReporting();
 // Every error.tsx and global-error.tsx, inside useEffect
 captureException(error);
 ```
+
+To read minified errors, generate the source maps in `next.config.ts` and publish them after the
+build with `next build && catchfix-source-maps`. It deletes the public maps.
+
+```ts
+productionBrowserSourceMaps: true,
+experimental: { serverSourceMaps: true },
+```

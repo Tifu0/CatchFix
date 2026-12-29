@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { runInNewContext } from 'node:vm';
@@ -160,15 +160,27 @@ describe('publishing source maps', () => {
     expect(uploads()[0]?.files[0]?.sources[0]?.path).toBe('app/cart.ts');
   });
 
+  it('follows the link in the code, because Turbopack gives the map another name', async () => {
+    const code = await readFile(chunk(), 'utf8');
+    await rename(`${chunk()}.map`, join(root, '.next/static/chunks/9z.js.map'));
+    await writeFile(
+      chunk(),
+      code.replace('sourceMappingURL=1f.js.map', 'sourceMappingURL=9z.js.map'),
+    );
+    await publish();
+    expect((await translate('own'))[0]).toMatchObject({ file: 'app/cart.ts' });
+  });
+
   it('reads the server files and sectioned maps', async () => {
     const map = JSON.parse(await readFile(`${chunk()}.map`, 'utf8'));
     const offset = { line: 0, column: 0 };
     const sectioned = { version: 3, sources: [], sections: [{ offset, map }] };
-    await write('.next/server/chunks/ssr/2._.js.map', JSON.stringify(sectioned));
+    await write('.next/server/chunks/2._.js', '');
+    await write('.next/server/chunks/2._.js.map', JSON.stringify(sectioned));
     await publish();
     expect(uploads()[0]?.files.map((file) => file.file)).toEqual([
       '_next/static/chunks/1f.js',
-      '.next/server/chunks/ssr/2._.js',
+      '.next/server/chunks/2._.js',
     ]);
   });
 
@@ -179,8 +191,10 @@ describe('publishing source maps', () => {
       ...JSON.parse(map),
       mappings: `${mappings}${';'.repeat(2_500_000)}`,
     });
-    await write('.next/static/chunks/2.js.map', long);
-    await write('.next/static/chunks/3.js.map', long);
+    for (const name of ['2', '3']) {
+      await write(`.next/static/chunks/${name}.js`, '');
+      await write(`.next/static/chunks/${name}.js.map`, long);
+    }
     await publish();
     expect(uploads().map((upload) => upload.files.length)).toEqual([2, 1]);
   });
@@ -211,6 +225,7 @@ describe('a deployment', () => {
     vi.stubGlobal('fetch', async () => {
       throw new Error('offline');
     });
+    await write('.next/static/chunks/broken.js', '');
     await write('.next/static/chunks/broken.js.map', '{');
     expect(await publish()).toBe(true);
     expect(existsSync(join(root, '.next/static/chunks/broken.js.map'))).toBe(false);

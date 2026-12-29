@@ -39,9 +39,11 @@ describe('dependency rule', () => {
     expect(checkPackage(sourceOf('domain'), DOMAIN)).toEqual([]);
   });
 
-  it('the SDK for monitored projects takes only sanitizing and the contract from CatchFix', () => {
+  it('the running SDK takes only sanitizing and the contract from CatchFix', () => {
     const rule = { allowedImports: ['@catchfix/contracts', '@catchfix/domain/sanitization'] };
-    const imports = checkPackage(sourceOf('sdk-js'), rule).filter((v) => v.includes(': import '));
+    const imports = checkPackage(sourceOf('sdk-js'), rule).filter(
+      (violation) => violation.includes(': import ') && !violation.startsWith('source-maps/'),
+    );
     expect(imports).toEqual([]);
   });
 
