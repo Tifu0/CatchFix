@@ -38,7 +38,7 @@ The first one that fails gives the reason.
   would find the same quota spent.
 - If the reset time is unknown, the wait is 60 minutes.
 
-Defaults per project: 1 simultaneous run, 10 per day, 60 minutes per run.
+Defaults per project: 1 simultaneous run, 5 per day, 60 minutes per run.
 
 ## Transient errors
 

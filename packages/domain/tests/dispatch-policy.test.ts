@@ -156,14 +156,14 @@ describe('capacity', () => {
   });
 
   it('waits once the budget of the day is used, manual runs included', () => {
-    const ten = [...Array(10)].map((_, i) => run({ trigger: i % 2 ? 'manual' : 'automatic' }));
-    expect(decideDispatch(request({ projectRuns: ten }))).toEqual(wait('budget_exhausted'));
-    expect(decideDispatch(request({ projectRuns: ten.slice(1) }))).toEqual(LAUNCH);
+    const five = [...Array(5)].map((_, i) => run({ trigger: i % 2 ? 'manual' : 'automatic' }));
+    expect(decideDispatch(request({ projectRuns: five }))).toEqual(wait('budget_exhausted'));
+    expect(decideDispatch(request({ projectRuns: five.slice(1) }))).toEqual(LAUNCH);
   });
 
   it('starts a new budget at midnight UTC, by the start of each run', () => {
     const last = new Date('2026-03-10T23:59:59Z');
-    const projectRuns = [...Array(10)].map(() => run({ startedAt: last, endedAt: last }));
+    const projectRuns = [...Array(5)].map(() => run({ startedAt: last, endedAt: last }));
     const before = new Date('2026-03-10T23:59:59.999Z');
     const after = new Date('2026-03-11T00:00:00Z');
     expect(decideDispatch(request({ projectRuns, now: before }))).toEqual(wait('budget_exhausted'));
@@ -212,8 +212,8 @@ describe('manual launch', () => {
     expect(decideDispatch(request({ trigger: 'manual', projectRuns: active }))).toEqual(
       wait('busy'),
     );
-    const ten = [...Array(10)].map(() => run());
-    expect(decideDispatch(request({ trigger: 'manual', projectRuns: ten }))).toEqual(
+    const five = [...Array(5)].map(() => run());
+    expect(decideDispatch(request({ trigger: 'manual', projectRuns: five }))).toEqual(
       wait('budget_exhausted'),
     );
   });
