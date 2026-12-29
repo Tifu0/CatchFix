@@ -62,6 +62,11 @@ export function createDelivery(
       const { number } = await project<{ number: number }>('pulls', {
         body: { title, head: branch, base, body: describePullRequest(input, footer) },
       });
+      // GitHub's phone app only notifies what is addressed to someone. The pull request exists
+      // already, so a failure here must not count as if it had not been opened.
+      await project(`pulls/${number}/requested_reviewers`, {
+        body: { reviewers: [ownerOf(repository)] },
+      }).catch(() => undefined);
       return number;
     },
 
@@ -75,11 +80,15 @@ export function createDelivery(
         body: {
           title: `CatchFix: ${errorType} sin arreglo`,
           body,
-          assignees: [repository.split('/')[0]],
+          assignees: [ownerOf(repository)],
         },
       });
     },
   };
+}
+
+function ownerOf(repository: string): string | undefined {
+  return repository.split('/')[0];
 }
 
 function describePullRequest(input: PullRequestInput, footer: string): string {
