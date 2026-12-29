@@ -211,8 +211,8 @@ describe('starting', () => {
   });
 
   it('counts the runs of the day against the budget', async () => {
-    for (let n = 0; n < 11; n += 1) await record(`v1:${n}`);
-    for (let n = 0; n < 10; n += 1) await finish(await startId(), 'failed');
+    for (let n = 0; n < 6; n += 1) await record(`v1:${n}`);
+    for (let n = 0; n < 5; n += 1) await finish(await startId(), 'failed');
     expect(await start(later(60))).toBeNull();
     expect(await start(later(12 * 60))).not.toBeNull();
   });
