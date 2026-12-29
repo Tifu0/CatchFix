@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { checkPackage, findViolations, type LayerRule } from './import-rules.ts';
@@ -34,6 +35,21 @@ describe('dependency rule', () => {
 
   it('domain stays free of adapters, apps, network, environment and clock', () => {
     expect(checkPackage(sourceOf('domain'), DOMAIN)).toEqual([]);
+  });
+
+  it('the SDK for monitored projects takes only sanitizing and the contract from CatchFix', () => {
+    const rule = { allowedImports: ['@catchfix/contracts', '@catchfix/domain/sanitization'] };
+    const imports = checkPackage(sourceOf('sdk-js'), rule).filter((v) => v.includes(': import '));
+    expect(imports).toEqual([]);
+  });
+
+  it('the browser gets no schema library and nothing from the server side', () => {
+    const files = ['browser', 'event', 'stack', 'throttle'].map((name) =>
+      readFileSync(`${sourceOf('sdk-js')}/${name}.ts`, 'utf8'),
+    );
+    for (const source of files) {
+      expect(source).not.toMatch(/import (?!type)[^;]*(contracts|server)/);
+    }
   });
 
   it('contracts depend on the schema library only', () => {

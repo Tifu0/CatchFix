@@ -1,4 +1,4 @@
-import { MAX_BODY_BYTES } from '@catchfix/contracts';
+import { readBody } from '@catchfix/contracts';
 import type { IngestInput, IngestResult } from '@catchfix/domain';
 
 const RETRY_AFTER = { 'retry-after': '60' };
@@ -62,23 +62,4 @@ function toResponse(result: IngestResult): Response {
 
 function readApiKey(request: Request): string | null {
   return /^Bearer (\S+)$/i.exec(request.headers.get('authorization') ?? '')?.[1] ?? null;
-}
-
-/** Gives `null` as soon as the body goes over the limit, without reading the rest. */
-async function readBody(request: Request): Promise<string | null> {
-  if (!request.body) return '';
-  const decoder = new TextDecoder();
-  const reader = request.body.getReader();
-  let text = '';
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) return text + decoder.decode();
-    size += value.byteLength;
-    if (size > MAX_BODY_BYTES) {
-      await reader.cancel();
-      return null;
-    }
-    text += decoder.decode(value, { stream: true });
-  }
 }

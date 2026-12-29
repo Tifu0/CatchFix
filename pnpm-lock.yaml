@@ -86,6 +86,15 @@ importers:
         specifier: workspace:*
         version: link:../contracts
 
+  packages/sdk-js:
+    dependencies:
+      '@catchfix/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@catchfix/domain':
+        specifier: workspace:*
+        version: link:../domain
+
 packages:
 
   '@biomejs/biome@2.6.12':

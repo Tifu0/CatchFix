@@ -27,8 +27,8 @@ unnoticed.
 - Every field is required. "Unknown" is an explicit `null` where the table allows it.
 - The body is at most 65,536 bytes of UTF-8. Size is checked before parsing.
 - The project is not a field. It comes from the API key, so an event cannot claim another project.
-- For browser errors, the project's server route sets `component`, `authenticated`, `environment`
-  and `commit`. Values sent by the browser for these fields are discarded.
+- For browser errors, the project's server route sets every field except the type, the message, the
+  frames and `repeatCount`. Values sent by the browser for the rest are discarded (011).
 - Rejections name the field and the rule, never the value, because they end up in logs.
 
 ## Versioning
