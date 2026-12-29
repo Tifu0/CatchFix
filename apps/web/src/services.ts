@@ -1,7 +1,8 @@
-import { createPostgresStore } from '@catchfix/adapters/postgres';
+import { createPostgresStore, verifyServer } from '@catchfix/adapters/postgres';
 import {
   type IngestInput,
   ingestEvent,
+  type PanelStore,
   type SourceControl,
   uploadSourceMaps,
 } from '@catchfix/domain';
@@ -20,7 +21,7 @@ function getStore() {
     const connectionString = process.env['DATABASE_URL'];
     if (!connectionString) throw new Error('DATABASE_URL is not set');
     const pool = new pg.Pool({
-      connectionString,
+      connectionString: verifyServer(connectionString),
       max: 3,
       idleTimeoutMillis: 5_000,
       connectionTimeoutMillis: 8_000,
@@ -53,3 +54,6 @@ export async function saveSourceMaps(input: IngestInput) {
     saveSourceMaps: (...args) => getStore().saveSourceMaps(...args),
   });
 }
+
+/** For `openPanel`, which checks the session. Nothing else should call it. */
+export const getPanelStore = (): PanelStore => getStore();

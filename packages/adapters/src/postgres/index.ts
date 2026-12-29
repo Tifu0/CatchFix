@@ -8,6 +8,7 @@ import type {
   SourceMapStore,
 } from '@catchfix/domain';
 import type { Pool, PoolClient } from 'pg';
+import { verifyServer } from './connection.ts';
 import { findGroup, lockGroup } from './group.ts';
 import { createPanelStore } from './panel.ts';
 import { createSourceMapStore } from './source-maps.ts';
@@ -15,6 +16,8 @@ import { inTransaction } from './transaction.ts';
 
 const KEPT_EVENTS = 20;
 const KEPT_DAYS = 30;
+
+export { verifyServer };
 
 export interface PostgresStore extends EventStore, SourceMapStore, PanelStore {
   deleteExpiredEvents(now: Date): Promise<void>;

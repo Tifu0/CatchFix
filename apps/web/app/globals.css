@@ -1,0 +1,336 @@
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(#e9efee, #10201f);
+  --surface: light-dark(#ffffff, #182c2a);
+  --ink: light-dark(#14302d, #dcebe8);
+  --soft: light-dark(#4b6662, #9bb5b0);
+  --line: light-dark(#c3d2cf, #2d4744);
+  --action: light-dark(#0a665d, #6fd0c2);
+  --on-action: light-dark(#ffffff, #0b2320);
+  --alert: light-dark(#a8261b, #ff9d8f);
+  --wait: light-dark(#7a5200, #f0c069);
+  --code: "Cascadia Code", "SF Mono", ui-monospace, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font:
+    1rem / 1.55 "Segoe UI Variable Text",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+}
+
+a {
+  color: var(--action);
+}
+
+main,
+.top {
+  max-width: 60rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 2rem);
+}
+
+main {
+  padding-block: 1.5rem 5rem;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-block: 1rem;
+}
+
+.top > a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+h1 {
+  margin: 0 0 1.25rem;
+  font-size: 1.75rem;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.125rem;
+}
+
+section {
+  margin-top: 3rem;
+}
+
+p {
+  max-width: 65ch;
+  margin: 0 0 1rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--action);
+  outline-offset: 2px;
+}
+
+code {
+  font-family: var(--code);
+  font-size: 0.9em;
+}
+
+[role="alert"] {
+  color: var(--alert);
+  font-weight: 600;
+}
+
+/* Lists of projects and errors: how many times first, because that is what gets compared. */
+.rows {
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+
+.rows li {
+  border-top: 1px solid var(--line);
+}
+
+.rows a {
+  display: grid;
+  grid-template-columns: clamp(3.25rem, 10vw, 5rem) 1fr;
+  gap: 1rem;
+  padding: 0.9rem 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.rows a:hover {
+  background: var(--surface);
+}
+
+.tally {
+  font-size: 1.5rem;
+  font-weight: 300;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.what {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+  color: var(--soft);
+}
+
+.what strong {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.message {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.lead {
+  font-size: 1.125rem;
+}
+
+.state {
+  margin-right: 0.75rem;
+  color: var(--soft);
+  font-weight: 600;
+}
+
+.state.open {
+  color: var(--alert);
+}
+
+.state.needs_human {
+  color: var(--wait);
+}
+
+.state.resolved,
+.state.proposed {
+  color: var(--action);
+}
+
+.views,
+.pages {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.pages {
+  margin-top: 1.25rem;
+}
+
+.views a[aria-current] {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 1rem 1.5rem;
+  margin: 1.5rem 0 0;
+}
+
+dt {
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+
+dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.6rem;
+  margin: 0;
+}
+
+/* The stack is the way down to the failure: own code stands on the line, libraries stay folded. */
+.stack {
+  margin: 0;
+  padding: 0;
+  border-left: 3px solid var(--line);
+  list-style: none;
+}
+
+.stack li {
+  position: relative;
+  padding: 0.55rem 0 0.55rem 1.5rem;
+}
+
+.stack .own::before {
+  position: absolute;
+  top: 0.95rem;
+  left: -0.5rem;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  background: var(--action);
+  content: "";
+}
+
+.stack .own:first-child::before {
+  background: var(--alert);
+}
+
+.frame {
+  display: grid;
+  overflow-wrap: anywhere;
+  font-family: var(--code);
+}
+
+.frame span {
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+
+summary {
+  color: var(--soft);
+  cursor: pointer;
+}
+
+details .frame {
+  margin-top: 0.6rem;
+}
+
+details .frame strong {
+  font-weight: 400;
+}
+
+.stack .own:first-child strong {
+  font-size: 1.125rem;
+}
+
+.action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.action > p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+label {
+  display: grid;
+  flex: 1 1 18rem;
+  gap: 0.25rem;
+  max-width: 28rem;
+}
+
+input,
+button,
+.button {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--soft);
+  border-radius: 0.35rem;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  border-color: var(--action);
+  background: var(--action);
+  color: var(--on-action);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button.quiet {
+  background: transparent;
+  color: var(--action);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.key {
+  flex-basis: 100%;
+  padding: 1rem;
+  border: 2px solid var(--action);
+  border-radius: 0.35rem;
+  background: var(--surface);
+}
+
+.key > code {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.login {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  max-width: 26rem;
+  min-height: 80dvh;
+}
+
+.login h1 {
+  font-size: 2.5rem;
+}

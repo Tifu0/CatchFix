@@ -1,12 +1,13 @@
 import { readdir, readFile } from 'node:fs/promises';
 import pg from 'pg';
+import { verifyServer } from './connection.ts';
 
 const DIRECTORY = new URL('./migrations/', import.meta.url);
 const LOCK_ID = 720_188_001;
 
 /** Needs a direct connection: a transaction pooler does not keep the session lock. */
 export async function migrate(connectionString: string): Promise<string[]> {
-  const client = new pg.Client({ connectionString });
+  const client = new pg.Client({ connectionString: verifyServer(connectionString) });
   await client.connect();
   try {
     await client.query('select pg_advisory_lock($1)', [LOCK_ID]);
