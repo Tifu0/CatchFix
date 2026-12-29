@@ -1,5 +1,6 @@
 import os
 import uuid
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from types import TracebackType
 from typing import Any
@@ -25,12 +26,14 @@ def unwrap(error: Exception) -> Exception:
     return error
 
 
-def describe(error: Exception, project_root: str) -> Event:
+def describe(
+    error: Exception, project_root: str, installed_packages: Mapping[str, str]
+) -> Event:
     """The part of the event that depends only on the exception."""
     return {
         "errorType": sanitize_error_type(_type_name(type(error))),
         "message": sanitize_message(_message(error)),
-        "frames": _frames(error.__traceback__, project_root),
+        "frames": _frames(error.__traceback__, project_root, installed_packages),
     }
 
 
@@ -61,7 +64,9 @@ def _message(error: Exception) -> str:
         return ""
 
 
-def _frames(traceback: TracebackType | None, project_root: str) -> list[Event]:
+def _frames(
+    traceback: TracebackType | None, project_root: str, installed_packages: Mapping[str, str]
+) -> list[Event]:
     frames = []
     while traceback:
         code = traceback.tb_frame.f_code
@@ -69,6 +74,7 @@ def _frames(traceback: TracebackType | None, project_root: str) -> list[Event]:
         generated = code.co_filename.startswith("<")
         path = code.co_filename if generated else os.path.abspath(code.co_filename)
         if os.path.dirname(path) != _OWN_DIRECTORY:
+            path = _source_path(path, project_root, installed_packages)
             frames.append((path, code.co_qualname, traceback.tb_lineno))
         traceback = traceback.tb_next
     return [
@@ -81,6 +87,15 @@ def _frames(traceback: TracebackType | None, project_root: str) -> list[Event]:
         }
         for path, function, line in reversed(frames[-_MAX_FRAMES:])
     ]
+
+
+def _source_path(path: str, project_root: str, installed_packages: Mapping[str, str]) -> str:
+    parts = path.split(os.sep)
+    for index, part in enumerate(parts[:-2]):
+        if part in _INSTALLED and parts[index + 1] in installed_packages:
+            source = installed_packages[parts[index + 1]]
+            return os.path.join(project_root, source, *parts[index + 2 :])
+    return path
 
 
 def _is_own_code(path: str, project_root: str) -> bool:

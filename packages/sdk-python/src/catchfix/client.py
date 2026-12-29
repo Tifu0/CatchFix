@@ -6,6 +6,7 @@ import queue
 import re
 import threading
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
@@ -45,11 +46,13 @@ class Client:
         commit: str | None,
         environment: str | None,
         project_root: str | None = None,
+        installed_packages: Mapping[str, str] | None = None,
         transport: Transport | None = None,
         window_seconds: float = 60,
         retry_seconds: float = 2,
     ) -> None:
         self._project_root = os.path.abspath(project_root or os.getcwd())
+        self._installed_packages = dict(installed_packages or {})
         self._constant = {
             "schemaVersion": 1,
             "component": "backend",
@@ -66,7 +69,8 @@ class Client:
             _logger.warning("CatchFix is off: the setting %s is missing or not valid", wrong)
             return
         self._transport = transport or http_transport(endpoint or "", api_key or "")
-        os.register_at_fork(after_in_child=self._reset)
+        if hasattr(os, "register_at_fork"):
+            os.register_at_fork(after_in_child=self._reset)
         atexit.register(self.flush, _EXIT_SECONDS)
 
     def _reset(self) -> None:
@@ -99,7 +103,7 @@ class Client:
         done.wait(max(0, deadline - time.monotonic()))
 
     def _capture(self, error: Exception, authenticated: bool) -> None:
-        description = describe(unwrap(error), self._project_root)
+        description = describe(unwrap(error), self._project_root, self._installed_packages)
         event = {
             **self._constant,
             **description,

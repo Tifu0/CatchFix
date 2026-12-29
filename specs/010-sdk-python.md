@@ -11,7 +11,7 @@ dependencies: it runs inside someone else's production process.
 - Incomplete or invalid configuration turns the client off, with one warning that names the setting
   and never its value. A missing variable must not stop a deployment.
 - The thread starts with the first event and again after a fork, because web servers fork after
-  loading the application and threads do not survive that.
+  loading the application and threads do not survive that. Windows has no fork.
 
 ## What is read
 
@@ -21,6 +21,9 @@ dependencies: it runs inside someone else's production process.
   50, the ones nearest the failure stay.
 - A frame is own code if its file is under the project root and not in an installed package or a
   virtual environment inside it.
+- Some hosts install the project itself with `pip install .`, so its own code runs from
+  `site-packages`. `installed_packages` maps each of those packages to its source directory. Their
+  frames become own code with the path they have in the repository.
 - An exception group with a single exception is reported as that exception. The group says nothing
   about the bug.
 - Only `Exception`. Cancellation and process exit are not errors.
