@@ -19,12 +19,26 @@ Functions travel apart because source maps do not say which function contains a 
 `POST /api/v1/source-maps`, with the project's key and the same answers as 009. Up to 4,000,000
 bytes per request; a build can use several.
 
+## Build tool
+
+`catchfix-source-maps [directory]`, right after `next build`, in the directory of the application.
+
+- The maps under `static/` are **always deleted**, even if nothing was uploaded, because Next.js would
+  publish them with the source code inside. Failing to delete one fails the build.
+- Nothing else fails the build. A deployment must not depend on CatchFix.
+- Uploads only from production builds. Other environments never launch the agent (005).
+- A source is the project's own if the file exists under the current directory and outside
+  `node_modules`. Paths are relative to that directory. Compiled files without own sources are left
+  out.
+- Function names are qualified, as in `Cart.total` or `Page.onClick`. They come from the original
+  code because minified names change between builds, and the fingerprint uses them.
+
 ## Translating
 
 Happens after sanitizing and before the fingerprint, for `browser` and `web-server`.
 
 - A resolved frame takes the original file, function, line and column. A function without a name takes
-  the name of the one around it, or `null`.
+  the name of the one around it, or `null` at the top level.
 - A compiled frame that cannot be resolved stays as it is, with `inApp: false`.
 - The stack is untranslated (003) if no own frame was resolved. A server stack without compiled
   frames needs no translation.

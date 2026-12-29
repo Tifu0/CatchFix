@@ -7,7 +7,13 @@
     "./server": "./src/server.ts"
   },
   "dependencies": {
+    "@babel/parser": "^8.1.9",
     "@catchfix/contracts": "workspace:*",
-    "@catchfix/domain": "workspace:*"
+    "@catchfix/domain": "workspace:*",
+    "@jridgewell/sourcemap-codec": "^1.6.0",
+    "@jridgewell/trace-mapping": "^0.3.31"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }
