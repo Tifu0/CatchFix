@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MAX_BODY_BYTES, parseErrorEvent } from '../src/index.ts';
 
@@ -26,6 +27,14 @@ describe('error event', () => {
   it.each(['backend', 'web-server', 'browser'])('accepts a valid event from %s', (component) => {
     const event = { ...valid, component };
     expect(parse(event)).toEqual({ ok: true, event });
+  });
+
+  it('accepts the example shared with the SDKs', () => {
+    const example = readFileSync(
+      new URL('../../../specs/vectors/error-event.json', import.meta.url),
+      'utf8',
+    );
+    expect(parseErrorEvent(example).ok).toBe(true);
   });
 
   it('accepts the empty extremes: no message, no frames, nothing known about a frame', () => {
