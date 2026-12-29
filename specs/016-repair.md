@@ -84,6 +84,9 @@ and CatchFix compares them, so the session does not judge which failures matter.
 - It is opened after the evidence passes, never before. CatchFix never merges it.
 - The body shows the impact and its reasons, and the tests that already failed without the patch. The text of the agent goes in a code block, so that it
   cannot mention people, close issues or load images.
+- CatchFix then asks the owner of the repository for a review, because GitHub's phone app only
+  notifies what is addressed to a person. If that request fails, the pull request still counts as
+  opened.
 - Merging or closing it moves the group (004), with the merge commit as the fix.
 
 ## Alerts
