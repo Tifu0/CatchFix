@@ -187,6 +187,49 @@ describe('verification', () => {
 });
 
 describe('delivery', () => {
+  const openSmallPullRequest = async (target = delivery()) => {
+    const base = await prepare();
+    const patch = github.commit(MIRROR, [file('app/dates.py', 'x = 1\n')], { base });
+    return target.openPullRequest({
+      runId: '7',
+      repository: SHOP,
+      commit: failing,
+      patch,
+      files: (await workspace().readPatch(base, patch)) ?? [],
+      errorType: 'OverflowError',
+      diagnosis: 'x',
+      review: { impact: 'normal', reasons: [] },
+      knownFailures: [],
+    });
+  };
+
+  it('asks the owner of the repository to review the pull request', async () => {
+    await openSmallPullRequest();
+    expect(github.calls.at(-1)).toMatchObject({
+      method: 'POST',
+      path: `/repos/${SHOP}/pulls/12/requested_reviewers`,
+      body: { reviewers: ['acme'] },
+    });
+  });
+
+  it('keeps the pull request when the review request fails', async () => {
+    let refused = 0;
+    const fetch: typeof github.fetch = async (url, init) => {
+      if (!url.endsWith('/requested_reviewers')) return github.fetch(url, init);
+      refused += 1;
+      return new Response(null, { status: 422 });
+    };
+    const failingClient = createGitHubClient({
+      clientId: 'c',
+      privateKey: PEM,
+      fetch,
+      now: () => 0,
+    });
+    const target = createDelivery(failingClient, MIRROR, 'https://panel.example');
+    expect(await openSmallPullRequest(target)).toBe(12);
+    expect(refused).toBe(1);
+  });
+
   it('opens a pull request that only has the reviewed files, on the failing commit', async () => {
     const base = await prepare();
     const changes = [file('app/dates.py', 'x = 1\n'), file('tests/test_a.py', 'def test_a():\n')];

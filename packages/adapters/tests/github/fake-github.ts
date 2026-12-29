@@ -144,6 +144,8 @@ export function createFakeGitHub(names: readonly string[]) {
         return { default_branch: 'main' };
       case 'POST pulls':
         return { number: 12 };
+      case 'POST pulls/12/requested_reviewers':
+        return { number: 12 };
       case 'POST issues':
         return { number: 13 };
       default: {
