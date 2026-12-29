@@ -125,3 +125,8 @@ pnpm test:db # adapter tests; needs PostgreSQL (see packages/adapters/tests/data
 cd packages/sdk-python
 uv run pytest
 ```
+
+## Licence
+
+Copyright (C) 2026 Tifu0. CatchFix is free software under the
+[GNU Affero General Public License, version 3](LICENSE). It comes without any warranty.

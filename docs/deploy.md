@@ -9,8 +9,10 @@ of whoever owns it, so there is no shared service to sign up for.
 There are two parts. After the first, CatchFix captures and groups errors. The second adds automatic
 repairs, and you can leave it for later.
 
-> **Licence:** this repository has no licence yet, so publishing the code does not by itself give
-> permission to use it. Ask the owner before you deploy a copy.
+> **Licence:** CatchFix is under the [AGPL-3.0](../LICENSE). You can deploy and change your copy. If you
+> change it and let other people use it over a network, you must offer them your source code. The SDK
+> that you install in your application is under the same licence, so check what that means for you if
+> the application is not open source.
 
 ## Before you start
 
