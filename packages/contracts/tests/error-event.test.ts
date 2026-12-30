@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { MAX_BODY_BYTES, parseErrorEvent } from '../src/index.ts';
 
 const valid = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   eventId: '0b9f6a52-3c1e-4d7a-9a51-2f6d1c0e8b47',
   component: 'backend',
   errorType: 'ValueError',
@@ -13,6 +13,7 @@ const valid = {
   commit: 'a'.repeat(40),
   occurredAt: '2026-01-02T03:04:05Z',
   repeatCount: 1,
+  page: null,
   authenticated: false,
 };
 
@@ -27,6 +28,33 @@ describe('error event', () => {
   it.each(['backend', 'web-server', 'browser'])('accepts a valid event from %s', (component) => {
     const event = { ...valid, component };
     expect(parse(event)).toEqual({ ok: true, event });
+  });
+
+  it('reads version 1 as version 2 without a page', () => {
+    const { page: _, ...old } = { ...valid, schemaVersion: 1 };
+    expect(parse(old)).toEqual({ ok: true, event: valid });
+    expect(reasonOf({ ...old, page: null })).toBe('invalid_event');
+  });
+
+  it.each(['/', '/orders/[id]', '/docs/[...path]', '/docs/[[...path]]', '/~a/b_c.d-e'])(
+    'accepts the page %s',
+    (page) => {
+      expect(reasonOf({ ...valid, page })).toBe('accepted');
+    },
+  );
+
+  it.each([
+    '',
+    'orders',
+    '/a?b=1',
+    '/a#b',
+    '/a b',
+    '/a%20b',
+    '/jane@example.com',
+    '//a',
+    `/${'a'.repeat(200)}`,
+  ])('rejects the page %j', (page) => {
+    expect(reasonOf({ ...valid, page })).toBe('invalid_event');
   });
 
   it('accepts the example shared with the SDKs', () => {
@@ -96,7 +124,7 @@ describe('error event', () => {
     },
   );
 
-  it.each([0, 2, '1', undefined])('rejects schema version %j with its own reason', (version) => {
+  it.each([0, 3, '1', undefined])('rejects schema version %j with its own reason', (version) => {
     expect(reasonOf({ ...valid, schemaVersion: version })).toBe('unsupported_version');
   });
 

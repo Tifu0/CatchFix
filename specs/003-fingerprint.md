@@ -15,7 +15,7 @@ Always: algorithm version, project, component and error type. Then, by **basis**
 | `untranslated` | Compiled stack without a source map (012) | The masked message, never the frames |
 
 - Consecutive identical frames count once, so recursion depth does not split a group.
-- Line, column, commit, date, environment and repeat count never take part: they change without the
+- Line, column, commit, date, page, environment and repeat count never take part: they change without the
   bug changing.
 - With `app` the message is left out, because it varies with data.
 - Minified file names change on every build, so using them would create a group per deployment.

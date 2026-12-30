@@ -20,7 +20,7 @@ afterAll(() => rmSync(directory, { recursive: true, force: true }));
 describe('the package for monitored projects', () => {
   it('declares every module that it imports, and nothing of this workspace', () => {
     const manifest = JSON.parse(read('package.json'));
-    const imported = ['browser.js', 'server.js', 'source-maps.js'].flatMap((file) =>
+    const imported = ['browser.js', 'pages.js', 'server.js', 'source-maps.js'].flatMap((file) =>
       [...read(file).matchAll(/(?:from|import)\s*"([^"]+)"/g)].map((match) => match[1] ?? ''),
     );
     const external = [...new Set(imported)].filter((name) => !name.startsWith('node:'));
@@ -47,7 +47,7 @@ describe('the package for monitored projects', () => {
   });
 
   it('has types that need nothing else', () => {
-    for (const file of ['browser.d.ts', 'server.d.ts']) {
+    for (const file of ['browser.d.ts', 'pages.d.ts', 'server.d.ts']) {
       expect(read(file)).toMatch(/export declare function/);
       expect(read(file)).not.toMatch(/\bfrom ['"]|import\(/);
     }

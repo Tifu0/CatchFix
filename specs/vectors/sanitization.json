@@ -26,6 +26,21 @@
       "input": "Jane said foo is not defined",
       "output": "<text> is not defined"
     },
+    {
+      "name": "React error without its values",
+      "input": "Minified React error #418; visit https://react.dev/errors/418?args[]=jane&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings.",
+      "output": "Minified React error #418"
+    },
+    {
+      "name": "only a number of React's own size",
+      "input": "Minified React error #41812345; visit",
+      "output": "<text> React error <number>; <text>"
+    },
+    {
+      "name": "React error inside a longer message",
+      "input": "Jane: Minified React error #418",
+      "output": "<text>: <text> React error <number>"
+    },
     { "name": "KeyError keeps no key", "input": "'jane_account'", "output": "'<text>'" },
     {
       "name": "SQLAlchemy with row values",

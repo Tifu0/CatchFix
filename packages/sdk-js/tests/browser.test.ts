@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-type Report = { errorType: string; message: string; repeatCount: number };
+type Report = { errorType: string; message: string; repeatCount: number; path: string };
 
 let page: EventTarget & { visibilityState: string };
 let reports: Report[];
@@ -21,6 +21,7 @@ beforeEach(async () => {
   page = Object.assign(new EventTarget(), { visibilityState: 'visible' });
   vi.stubGlobal('window', new EventTarget());
   vi.stubGlobal('document', page);
+  vi.stubGlobal('location', { pathname: '/orders/7' });
   vi.stubGlobal('fetch', async (_url: string, init: { body: string }) => {
     reports.push(JSON.parse(init.body));
     throw new Error('offline');
@@ -47,6 +48,7 @@ describe('browser', () => {
       'errorType',
       'frames',
       'message',
+      'path',
       'repeatCount',
     ]);
   });
@@ -94,6 +96,15 @@ describe('browser', () => {
     raise(page, 'visibilitychange', {});
     raise(page, 'visibilitychange', {});
     expect(reports.map((report) => report.repeatCount)).toEqual([1, 4]);
+  });
+
+  it('sends the path where the error happened, not the one where the count leaves', () => {
+    browser.captureException(failure());
+    browser.captureException(failure());
+    vi.stubGlobal('location', { pathname: '/cart' });
+    page.visibilityState = 'hidden';
+    raise(page, 'visibilitychange', {});
+    expect(reports.map(({ path }) => path)).toEqual(['/orders/7', '/orders/7']);
   });
 
   it('adds the pending count to the next equal error after the window', () => {

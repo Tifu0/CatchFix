@@ -23,7 +23,8 @@ const NOW = new Date('2026-01-02T03:04:05Z');
 const later = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const event = (n: number, change: Partial<ErrorEvent> = {}): ErrorEvent => ({
-  schemaVersion: 1,
+  schemaVersion: 2,
+  page: null,
   eventId: uuid(n),
   component: 'backend',
   errorType: 'ValueError',
