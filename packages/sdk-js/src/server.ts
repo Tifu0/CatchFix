@@ -16,7 +16,7 @@ export interface ReporterOptions {
   /** Full SHA of the deployed commit. */
   readonly commit: string | undefined;
   readonly environment: string | undefined;
-  /** The routes of the project, from `readPages`. Without them no event says its page. */
+  /** What `readPages` gave during the build. Otherwise no event says its page. */
   readonly pages?: readonly string[] | undefined;
   /** Whether the request has a valid session. It must verify it, not only look for a cookie. */
   readonly isAuthenticated?: (headers: Headers) => boolean | Promise<boolean>;
