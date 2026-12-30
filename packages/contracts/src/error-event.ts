@@ -14,6 +14,11 @@ export const functionSchema = z
   .string()
   .max(200)
   .regex(/^[A-Za-z0-9_$.<>#]+$/);
+/** A route of the project's code. Never the address that a person visited. */
+export const pageSchema = z
+  .string()
+  .max(200)
+  .regex(/^\/(?:[A-Za-z0-9_.\-~[\]]+(?:\/[A-Za-z0-9_.\-~[\]]+)*)?$/);
 
 const frameSchema = z.strictObject({
   file: fileSchema,
@@ -24,7 +29,7 @@ const frameSchema = z.strictObject({
 });
 
 export const errorEventSchema = z.strictObject({
-  schemaVersion: z.literal(1),
+  schemaVersion: z.literal(2),
   eventId: z.uuid(),
   component: z.enum(['backend', 'web-server', 'browser']),
   errorType: z
@@ -38,8 +43,13 @@ export const errorEventSchema = z.strictObject({
   commit: commitSchema,
   occurredAt: z.iso.datetime(),
   repeatCount: z.int().min(1).max(10_000),
+  page: pageSchema.nullable(),
   authenticated: z.boolean(),
 });
+
+const firstVersionSchema = errorEventSchema
+  .omit({ page: true })
+  .extend({ schemaVersion: z.literal(1) });
 
 export type ErrorEvent = z.infer<typeof errorEventSchema>;
 export type Frame = ErrorEvent['frames'][number];
@@ -79,7 +89,13 @@ export function parseErrorEvent(body: string): ParseResult {
   if (data === null || typeof data !== 'object' || Array.isArray(data)) {
     return reject('invalid_event');
   }
-  if (!('schemaVersion' in data) || data.schemaVersion !== 1) return reject('unsupported_version');
+  const version = 'schemaVersion' in data ? data.schemaVersion : null;
+  if (version === 1) {
+    const old = firstVersionSchema.safeParse(data);
+    if (old.success) return { ok: true, event: { ...old.data, schemaVersion: 2, page: null } };
+    return reject('invalid_event', describeIssues(old.error));
+  }
+  if (version !== 2) return reject('unsupported_version');
 
   const result = errorEventSchema.safeParse(data);
   if (result.success) return { ok: true, event: result.data };

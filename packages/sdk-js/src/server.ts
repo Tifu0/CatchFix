@@ -2,6 +2,7 @@ import { type Component, type ErrorEvent, parseErrorEvent, readBody } from '@cat
 import { sanitizeEvent } from '@catchfix/domain/sanitization';
 import { createDelivery } from './delivery.ts';
 import { describeError } from './event.ts';
+import { findPage } from './route.ts';
 import { findWrongSetting } from './settings.ts';
 import { type Counted, Throttle } from './throttle.ts';
 
@@ -15,6 +16,8 @@ export interface ReporterOptions {
   /** Full SHA of the deployed commit. */
   readonly commit: string | undefined;
   readonly environment: string | undefined;
+  /** The routes of the project, from `readPages`. Without them no event says its page. */
+  readonly pages?: readonly string[] | undefined;
   /** Whether the request has a valid session. It must verify it, not only look for a cookie. */
   readonly isAuthenticated?: (headers: Headers) => boolean | Promise<boolean>;
 }
@@ -44,15 +47,16 @@ export function createErrorReporter(options: ReporterOptions): ErrorReporter {
   const allowBrowserReport = createMinuteLimit(BROWSER_REPORTS_PER_MINUTE);
 
   /** Gives `null` if the result breaks the contract, which only a forged browser report can do. */
-  const complete = (component: Component, error: Counted): ErrorEvent | null => {
+  const complete = (component: Component, { path, ...error }: Counted): ErrorEvent | null => {
     const event = {
       ...error,
-      schemaVersion: 1,
+      schemaVersion: 2,
       eventId: crypto.randomUUID(),
       component,
       environment: options.environment,
       commit: options.commit,
       occurredAt: new Date().toISOString(),
+      page: findPage(options.pages ?? [], path),
       authenticated: false,
     };
     const parsed = parseErrorEvent(JSON.stringify(event));
@@ -97,11 +101,12 @@ function isSameOrigin(request: Request): boolean {
 /** Copies only what the browser may decide. The contract checks the values afterwards. */
 function pickReport(body: string): Counted | null {
   try {
-    const { errorType, message, frames, repeatCount } = JSON.parse(body);
+    const { errorType, message, frames, repeatCount, path } = JSON.parse(body);
     return {
       errorType,
       message,
       frames,
+      path,
       repeatCount: Math.min(repeatCount, MAX_BROWSER_REPEAT_COUNT),
     };
   } catch {

@@ -41,8 +41,10 @@ describe('dependency rule', () => {
 
   it('the running SDK takes only sanitizing and the contract from CatchFix', () => {
     const rule = { allowedImports: ['@catchfix/contracts', '@catchfix/domain/sanitization'] };
+    // These run during the build of the monitored project.
+    const isBuildTool = /^(?:source-maps\/|pages\.ts:)/;
     const imports = checkPackage(sourceOf('sdk-js'), rule).filter(
-      (violation) => violation.includes(': import ') && !violation.startsWith('source-maps/'),
+      (violation) => violation.includes(': import ') && !isBuildTool.test(violation),
     );
     expect(imports).toEqual([]);
   });
