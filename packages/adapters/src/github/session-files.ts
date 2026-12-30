@@ -111,6 +111,7 @@ ${COMMON}
 
 1. Read the error. Frame 0 is the one that raised. \`<...>\` marks in the message are masked values.
    File paths can be relative to a folder of the repository instead of its root.
+   \`page\`, when it is known, is the route that the browser was showing.
 2. Find the cause in the code.
 3. Write a test, with the project's own test tools, that fails with the same error type. Run it and
    see it fail for that reason before you change anything else.

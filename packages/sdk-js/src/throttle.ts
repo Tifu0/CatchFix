@@ -1,9 +1,12 @@
-import type { Description } from './event.ts';
+import type { Description as ErrorDescription } from './event.ts';
 
 const WINDOW_MS = 60_000;
 const MAX_TRACKED = 200;
 const MAX_REPEAT_COUNT = 10_000;
 const KEY_FRAMES = 3;
+
+/** `path` is only known in the browser. */
+type Description = ErrorDescription & { readonly path?: string };
 
 interface Window {
   endsAt: number;

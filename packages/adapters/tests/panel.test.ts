@@ -28,7 +28,8 @@ const record = (
 ) => {
   sequence += 1;
   const event: ErrorEvent = {
-    schemaVersion: 1,
+    schemaVersion: 2,
+    page: null,
     eventId: `00000000-0000-4000-8000-${String(sequence).padStart(12, '0')}`,
     component: 'backend',
     errorType,

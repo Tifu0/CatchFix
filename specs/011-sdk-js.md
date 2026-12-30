@@ -30,14 +30,28 @@ masked like any message; an object is never read.
 It accepts reports from anyone, so it decides as much as it can by itself.
 
 - The `Origin` must be the host of the request. This stops other sites, not a script.
-- The browser only provides type, message, frames and `repeatCount`, the last one up to 100. The
-  route sets everything else, `eventId` and `occurredAt` included, and ignores what the browser says.
+- The browser only provides type, message, frames, `repeatCount`, up to 100, and the path of its
+  address. The route turns the path into `page` (below) and sets everything else, `eventId` and `occurredAt` included, and ignores what the browser says.
 - `authenticated` comes from a function of the project that gets the request headers. If it fails, the
   value is `false`. It must check the session, not just that a cookie exists, because it lets an
   error launch the agent (005).
 - At most 30 reports per minute and server instance. Otherwise a visitor could use up the project's
   limit in 009 and silence its real errors.
 - The answer never says what CatchFix replied.
+
+## Page
+
+An error thrown by React itself has no frame of the project, so the page is the only clue.
+
+- The path goes no further than the project's own server, which already knows it. `page` is the route
+  that matches it in `pages`, or `null`. The path itself is never sent to CatchFix.
+- `readPages` lists the routes during the build, from the `app` directory. Route groups, parallel slots
+  and private folders are not part of an address. Intercepting routes are left out, because their
+  address is that of another page.
+- As in Next.js, a fixed segment wins over `[id]`, and that over `[...rest]`.
+- Without `pages`, or with a `basePath`, it is `null`. Server errors always have `null`: their stack
+  already names the file.
+- It is the page where the error happened, also when a repeated error is sent later.
 
 ## Stacks
 

@@ -35,7 +35,10 @@ export function captureException(error: unknown): void {
       if (seen.has(error) || !isWorthReporting(error)) return;
       seen.add(error);
     }
-    const counted = throttle.admit(describeError(error), Date.now());
+    const counted = throttle.admit(
+      { ...describeError(error), path: location.pathname },
+      Date.now(),
+    );
     if (counted) send(counted);
   } catch {
     // Reporting an error must not cause another one.
@@ -48,10 +51,10 @@ function isWorthReporting(error: Error): boolean {
   return !EXTENSION.test(readFrames(error)[0]?.file ?? '');
 }
 
-function send({ errorType, message, frames, repeatCount }: Counted): void {
+function send({ errorType, message, frames, repeatCount, path }: Counted): void {
   if (route === null || remaining <= 0) return;
   remaining -= 1;
-  const body = JSON.stringify({ errorType, message, frames, repeatCount });
+  const body = JSON.stringify({ errorType, message, frames, repeatCount, path });
   // `keepalive` lets the request outlive the page.
   fetch(route, { method: 'POST', body, keepalive: true }).catch(() => {});
 }

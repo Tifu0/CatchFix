@@ -17,6 +17,9 @@ const ASCII_WORD = /^[A-Za-z0-9_]+$/;
 const WORD = /^[A-Za-z0-9_\u0080-\uffff]/;
 const KEPT_PUNCTUATION = /^[()[\]{}'":,;.=]$/;
 
+/** The rest of the message can hold values, in the query of an address. */
+const REACT_ERROR = /^Minified React error #[0-9]{1,4}(?![A-Za-z0-9_])/;
+
 const IDENTIFIER = '(<text>|[A-Za-z_$][A-Za-z0-9_$]*(?:\\.[A-Za-z_$][A-Za-z0-9_$]*)*)';
 const TEMPLATE_PATTERNS = TEMPLATES.map((template) => {
   const literals = template
@@ -27,7 +30,7 @@ const TEMPLATE_PATTERNS = TEMPLATES.map((template) => {
 
 export function sanitizeMessage(raw: string): string {
   const text = trim(cut(firstCodePoints(raw, MAX_INPUT_CODE_POINTS)));
-  return matchTemplate(text) ?? mask(text);
+  return matchTemplate(text) ?? REACT_ERROR.exec(text)?.[0] ?? mask(text);
 }
 
 function firstCodePoints(text: string, count: number): string {

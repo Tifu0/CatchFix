@@ -29,6 +29,9 @@ _TOKEN = re.compile(
 _OUTPUT_TOKEN = re.compile(r"<[a-z]+>|[A-Za-z0-9_$]+|.", re.DOTALL)
 _ASCII_WORD = re.compile(r"[A-Za-z0-9_]+")
 
+# The rest of the message can hold values, in the query of an address.
+_REACT_ERROR = re.compile(r"Minified React error #[0-9]{1,4}(?![A-Za-z0-9_])")
+
 _IDENTIFIER = r"(<text>|[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*)"
 _TEMPLATES = [
     (parts, re.compile(_IDENTIFIER.join(re.escape(part) for part in parts)))
@@ -46,7 +49,10 @@ def sanitize_message(raw: str) -> str:
     positions = [index for index in map(text.find, _CUTS) if index >= 0]
     text = text[: min(positions, default=len(text))].strip(_SPACE_CHARS)
     known = _match_template(text)
-    return _mask(text) if known is None else known
+    if known is not None:
+        return known
+    react = _REACT_ERROR.match(text)
+    return react[0] if react else _mask(text)
 
 
 def _match_template(text: str) -> str | None:

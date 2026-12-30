@@ -170,6 +170,26 @@ describe('handleBrowserReport', () => {
     expect(parseErrorEvent(String(sent[0]?.init.body)).ok).toBe(true);
   });
 
+  it.each([
+    ['/orders/jane', '/orders/[id]'],
+    ['/unknown/jane', null],
+    ['/orders/[id]', '/orders/[id]'],
+    [undefined, null],
+    [{ jane: 1 }, null],
+  ])('turns the path %j into the route %j', async (path, page) => {
+    const reporter = createErrorReporter({ ...SETTINGS, pages: ['/', '/orders/[id]'] });
+    await reporter.handleBrowserReport(report({ ...BROWSER_REPORT, path, page: '/jane' }));
+    expect(sent[0]?.body).toMatchObject({ schemaVersion: 2, page });
+    expect(JSON.stringify(sent[0]?.body)).not.toContain('jane');
+  });
+
+  it('sends no page if the project gives no routes', async () => {
+    await createErrorReporter(SETTINGS).handleBrowserReport(
+      report({ ...BROWSER_REPORT, path: '/orders/jane' }),
+    );
+    expect(sent[0]?.body['page']).toBeNull();
+  });
+
   it('masks again what the browser says is masked', async () => {
     const body = { ...BROWSER_REPORT, message: 'invalid value jane@example.com' };
     await createErrorReporter(SETTINGS).handleBrowserReport(report(body));

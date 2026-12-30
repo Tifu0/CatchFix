@@ -102,7 +102,8 @@ async function translate(kind: string) {
   const maps = new Map(upload?.files.map((file) => [file.file, file]));
   const event = {
     ...description,
-    schemaVersion: 1,
+    schemaVersion: 2,
+    page: null,
     eventId: '',
     component: 'browser',
     environment: 'production',

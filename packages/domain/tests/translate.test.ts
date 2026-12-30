@@ -27,7 +27,8 @@ const frame = (column: number | null, change: Partial<Frame> = {}): Frame => ({
   ...change,
 });
 const event = (frames: Frame[], component: ErrorEvent['component'] = 'browser'): ErrorEvent => ({
-  schemaVersion: 1,
+  schemaVersion: 2,
+  page: null,
   eventId: '0b9f6a52-3c1e-4d7a-9a51-2f6d1c0e8b47',
   component,
   errorType: 'TypeError',

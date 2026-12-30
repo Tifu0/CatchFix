@@ -15,7 +15,8 @@ const KEY = formatApiKey(new Uint8Array(32));
 const NOW = new Date('2026-01-02T03:04:05Z');
 const FIX = 'f'.repeat(40);
 const event: ErrorEvent = {
-  schemaVersion: 1,
+  schemaVersion: 2,
+  page: null,
   eventId: '0b9f6a52-3c1e-4d7a-9a51-2f6d1c0e8b47',
   component: 'backend',
   errorType: 'ValueError',
@@ -97,6 +98,18 @@ describe('accepting an event', () => {
     expect(record?.event.message).toBe('invalid value for <text>');
     expect(record?.fingerprint).toMatchObject({ basis: 'app' });
     expect(store.group).toMatchObject({ state: 'open', occurrences: 2 });
+  });
+
+  it('tells React errors without own frames apart by their number', async () => {
+    const prints: (string | undefined)[] = [];
+    for (const number of [418, 418, 419]) {
+      const message = `Minified React error #${number}; visit https://react.dev/errors/${number}`;
+      const body = JSON.stringify({ ...event, component: 'browser', message });
+      await ingestEvent({ apiKey: KEY, body, now: NOW }, dependencies);
+      prints.push(store.records.at(-1)?.fingerprint.value);
+    }
+    expect(prints[0]).toBe(prints[1]);
+    expect(prints[0]).not.toBe(prints[2]);
   });
 
   it('records a browser stack without source maps as untranslated', async () => {

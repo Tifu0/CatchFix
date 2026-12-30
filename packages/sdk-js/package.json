@@ -1,11 +1,12 @@
 {
   "name": "@catchfix/sdk-js",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "license": "MIT",
   "type": "module",
   "exports": {
     "./browser": "./src/browser.ts",
+    "./pages": "./src/pages.ts",
     "./server": "./src/server.ts"
   },
   "dependencies": {

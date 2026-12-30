@@ -10,6 +10,7 @@ const root = fileURLToPath(new URL('.', import.meta.url));
 const require = createRequire(import.meta.url);
 const ENTRIES = {
   browser: 'src/browser.ts',
+  pages: 'src/pages.ts',
   server: 'src/server.ts',
   'source-maps': 'src/source-maps/cli.ts',
 };
@@ -47,6 +48,7 @@ export async function buildPackage(directory: string): Promise<void> {
     sideEffects: false,
     exports: {
       './browser': { types: './browser.d.ts', default: './browser.js' },
+      './pages': { types: './pages.d.ts', default: './pages.js' },
       './server': { types: './server.d.ts', default: './server.js' },
     },
     bin: { 'catchfix-source-maps': './source-maps.js' },
@@ -66,7 +68,7 @@ async function writeTypes(directory: string): Promise<void> {
   const options = ['--noEmit', 'false', '--emitDeclarationOnly', '--declaration'];
   const project = ['-p', join(root, 'tsconfig.build.json')];
   execFileSync(process.execPath, [compiler, ...project, ...options, '--outDir', types]);
-  for (const name of ['browser', 'server']) {
+  for (const name of ['browser', 'pages', 'server']) {
     await copyFile(
       join(types, 'packages/sdk-js/src', `${name}.d.ts`),
       join(directory, `${name}.d.ts`),

@@ -52,6 +52,14 @@ export default async function GroupPage({ params }: PageProps<'/groups/[id]'>) {
           <dt>Origen</dt>
           <dd>{COMPONENTS[group.component]}</dd>
         </div>
+        {latest?.page && (
+          <div>
+            <dt>Página de la última vez</dt>
+            <dd>
+              <code>{latest.page}</code>
+            </dd>
+          </div>
+        )}
         <div>
           <dt>Primera vez</dt>
           <dd>{formatDate(group.firstSeenAt)}</dd>

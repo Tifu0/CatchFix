@@ -7,6 +7,7 @@ export {
   type Issue,
   MAX_BODY_BYTES,
   type ParseResult,
+  pageSchema,
   parseErrorEvent,
 } from './error-event.ts';
 export * from './read-body.ts';

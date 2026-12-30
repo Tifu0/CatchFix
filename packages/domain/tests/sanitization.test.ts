@@ -83,7 +83,7 @@ describe('properties', () => {
     fc.assert(
       fc.property(hostile, hostile, hostile, (a, b, c) => {
         const event: ErrorEvent = {
-          schemaVersion: 1,
+          schemaVersion: 2,
           eventId: '0b9f6a52-3c1e-4d7a-9a51-2f6d1c0e8b47',
           component: 'browser',
           errorType: a,
@@ -93,6 +93,7 @@ describe('properties', () => {
           commit: 'a'.repeat(40),
           occurredAt: '2026-01-02T03:04:05Z',
           repeatCount: 1,
+          page: null,
           authenticated: false,
         };
         const clean = sanitizeEvent(event);
